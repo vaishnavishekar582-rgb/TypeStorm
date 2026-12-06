@@ -534,6 +534,12 @@ async function handleApi(req, res, urlObj) {
         return sendJson(res, 200, { reset: true, playerName: rawName.trim() });
     }
 
+    if (req.method === 'DELETE' && urlObj.pathname === '/api/reset-all') {
+        writeJsonAtomic(PROFILES_FILE, {});
+        writeJsonAtomic(LEADERBOARD_FILE, []);
+        return sendJson(res, 200, { resetAll: true });
+    }
+
     if (req.method === 'GET' && urlObj.pathname === '/api/profiles') {
         const profiles = readProfiles();
         const list = Object.values(profiles)

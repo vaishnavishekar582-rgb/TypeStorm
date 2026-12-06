@@ -427,11 +427,33 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    async function resetAllParticipants() {
+        let res = null;
+        try {
+            res = await fetch('api/reset-all', { method: 'DELETE' });
+            if (res.ok) {
+                writeLocalJson(LB_KEY, []);
+                writeLocalJson(PROFILES_KEY, {});
+                return res.json();
+            }
+            if (!shouldFallbackToLocal(null, res)) {
+                const d = await res.json().catch(() => ({}));
+                throw new Error(d.error || 'Failed to delete all participant data.');
+            }
+        } catch (err) {
+            if (!shouldFallbackToLocal(err, res)) throw err;
+        }
+        writeLocalJson(LB_KEY, []);
+        writeLocalJson(PROFILES_KEY, {});
+        return { resetAll: true };
+    }
+
     global.TypeStormApi = {
         fetchLeaderboard,
         fetchDailyChallenge,
         fetchProfile,
         resetProfile,
+        resetAllParticipants,
         fetchAllProfiles,
         loginRacer,
         submitRaceResult,

@@ -132,6 +132,7 @@
         setupErrorBanner: document.getElementById('setup-error-banner'),
         playerNameInput: document.getElementById('player-name-input'),
         btnRacerLogin: document.getElementById('btn-racer-login'),
+        btnSetupClearAll: document.getElementById('btn-setup-clear-all'),
         setupLoginStatus: document.getElementById('setup-login-status'),
         btnOpenRacerProfile: document.getElementById('btn-open-racer-profile'),
         setupStreakCard: document.getElementById('setup-streak-card'),
@@ -235,6 +236,7 @@
         leaderboardTableWrap: document.getElementById('leaderboard-table-wrap'),
         leaderboardTbody: document.getElementById('leaderboard-tbody'),
         btnExportCsv: document.getElementById('btn-export-csv'),
+        btnLbClearAll: document.getElementById('btn-lb-clear-all'),
         btnLbRaceAgain: document.getElementById('btn-lb-race-again'),
         btnLbHome: document.getElementById('btn-lb-home'),
         btnEmptyStart: document.getElementById('btn-empty-start'),
@@ -253,6 +255,11 @@
         btnCancelResetX: document.getElementById('btn-cancel-reset-x'),
         btnCancelReset: document.getElementById('btn-cancel-reset'),
         btnConfirmReset: document.getElementById('btn-confirm-reset'),
+
+        clearAllConfirmModal: document.getElementById('clear-all-confirm-modal'),
+        btnCancelClearAllX: document.getElementById('btn-cancel-clear-all-x'),
+        btnCancelClearAll: document.getElementById('btn-cancel-clear-all'),
+        btnConfirmClearAll: document.getElementById('btn-confirm-clear-all'),
 
         replayModal: document.getElementById('replay-modal'),
         btnCloseReplay: document.getElementById('btn-close-replay'),
@@ -1951,6 +1958,57 @@
         dom.btnLbRaceAgain.addEventListener('click', () => navigateTo('setup'));
         dom.btnLbHome.addEventListener('click', () => navigateTo('welcome'));
         dom.btnEmptyStart.addEventListener('click', () => navigateTo('setup'));
+
+        // Delete All Participants & Start Fresh Modal
+        const openClearAllModal = () => dom.clearAllConfirmModal.classList.remove('hidden');
+        const closeClearAllModal = () => dom.clearAllConfirmModal.classList.add('hidden');
+        dom.btnSetupClearAll.addEventListener('click', openClearAllModal);
+        dom.btnLbClearAll.addEventListener('click', openClearAllModal);
+        dom.btnCancelClearAll.addEventListener('click', closeClearAllModal);
+        dom.btnCancelClearAllX.addEventListener('click', closeClearAllModal);
+        dom.clearAllConfirmModal.addEventListener('click', (e) => {
+            if (e.target === dom.clearAllConfirmModal) closeClearAllModal();
+        });
+        dom.btnConfirmClearAll.addEventListener('click', async () => {
+            try {
+                await Api.resetAllParticipants();
+                try {
+                    localStorage.removeItem(PREFS_KEY);
+                } catch (e) {}
+
+                state.setup = {
+                    playerName: '',
+                    vehicleId: null,
+                    vehicleColor: 'default',
+                    mode: 'timed',
+                    duration: null,
+                    contentType: null,
+                    difficulty: 'medium'
+                };
+                state.loggedInKey = '';
+                state.activeProfile = null;
+                state.currentProfileName = '';
+                state.pendingDailyRun = null;
+
+                dom.profileSearchInput.value = '';
+                closeClearAllModal();
+
+                if (state.currentView !== 'setup') {
+                    navigateTo('setup');
+                } else {
+                    renderSetupVehicles();
+                    syncSetupUi();
+                    renderNewRacerCard();
+                    refreshDailyChallenge('');
+                }
+                clearSetupError();
+                showLoginStatus('All participant data deleted — ready for fresh typer inputs!');
+                requestAnimationFrame(() => dom.playerNameInput.focus());
+            } catch (err) {
+                closeClearAllModal();
+                showSetupError(err.message || 'Unable to clear participant data.');
+            }
+        });
     }
 
     function init() {

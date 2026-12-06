@@ -1,5 +1,23 @@
 [
   {
+    "id": "b9c33036-a987-43af-b695-361ae63a3303",
+    "raceId": "d1588d5e-b4d1-41d0-a05b-0a8f21bd66b9",
+    "playerName": "xyz",
+    "mode": "free",
+    "difficulty": "easy",
+    "vehicleId": "supercar",
+    "vehicleColor": "purple",
+    "contentType": "sentence",
+    "duration": 0,
+    "wpm": 28,
+    "accuracy": 94.2,
+    "timeTaken": 67,
+    "correctChars": 155,
+    "errors": 10,
+    "streak": 2,
+    "createdAt": "2026-12-06T13:43:45.117Z"
+  },
+  {
     "id": "412eb5cb-c91a-46da-ab39-406da16545f3",
     "raceId": "66760e4c-a8fb-49ed-ae13-e7f5e8f90766",
     "playerName": "Skanda",
@@ -11,5 +29,23 @@
     "timeTaken": 15,
     "streak": 0,
     "createdAt": "2026-12-06T13:08:47.537Z"
+  },
+  {
+    "id": "6e5ecbfa-ee85-44cf-a740-cdb7dc03e80d",
+    "raceId": "54b47bc2-6de9-4cd5-960f-529414b08ed0",
+    "playerName": "Skanda",
+    "mode": "free",
+    "difficulty": "easy",
+    "vehicleId": "supercar",
+    "vehicleColor": "default",
+    "contentType": "sentence",
+    "duration": 0,
+    "wpm": 8,
+    "accuracy": 50,
+    "timeTaken": 18,
+    "correctChars": 12,
+    "errors": 15,
+    "streak": 0,
+    "createdAt": "2026-12-06T13:43:07.805Z"
   }
 ]

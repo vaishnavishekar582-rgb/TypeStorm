@@ -215,6 +215,9 @@
                         <button type="button" id="btn-racer-login" class="btn btn-secondary">
                             Login / Confirm
                         </button>
+                        <button type="button" id="btn-setup-clear-all" class="btn btn-danger btn-sm">
+                            Fresh Start (Clear All)
+                        </button>
                         <button type="button" id="btn-open-racer-profile" class="btn btn-ghost btn-sm hidden">
                             View Full Profile →
                         </button>
@@ -685,6 +688,7 @@
                     <p class="lb-subtitle">THE FASTEST RACERS. THE BEST PERFORMANCES.</p>
                 </div>
                 <div class="lb-header-actions">
+                    <button type="button" id="btn-lb-clear-all" class="btn btn-danger btn-sm">Clear All Participants</button>
                     <button type="button" id="btn-export-csv" class="btn btn-secondary">Export CSV</button>
                     <button type="button" id="btn-lb-race-again" class="btn btn-primary">RACE AGAIN</button>
                     <button type="button" id="btn-lb-home" class="btn btn-ghost">BACK TO HOME</button>
@@ -771,6 +775,23 @@
             <div class="modal-actions">
                 <button type="button" id="btn-cancel-reset" class="btn btn-ghost">Cancel</button>
                 <button type="button" id="btn-confirm-reset" class="btn btn-danger">Confirm Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2B: Delete All Participants & Fresh Start Confirmation -->
+    <div id="clear-all-confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clear-all-modal-title">
+        <div class="modal-card glass-card">
+            <div class="modal-header">
+                <h3 id="clear-all-modal-title">Delete All Participant Data?</h3>
+                <button type="button" id="btn-cancel-clear-all-x" class="btn btn-ghost btn-sm">✕</button>
+            </div>
+            <p class="modal-body-text">
+                This will permanently delete <strong>all participants&apos;</strong> leaderboard scores, player profiles, streaks, trophies, achievements, and race history, and reset every input for a completely fresh user session.
+            </p>
+            <div class="modal-actions">
+                <button type="button" id="btn-cancel-clear-all" class="btn btn-ghost">Cancel</button>
+                <button type="button" id="btn-confirm-clear-all" class="btn btn-danger">Delete All &amp; Start Fresh</button>
             </div>
         </div>
     </div>
