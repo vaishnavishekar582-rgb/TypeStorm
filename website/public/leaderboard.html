@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TypeStorm – Global Championship Leaderboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    />
+    <script>
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem('typestorm_theme');
+                if (savedTheme === 'light' || savedTheme === 'dark') {
+                    document.documentElement.setAttribute('data-theme', savedTheme);
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="css/global-leaderboard.css" />
+</head>
+<body>
+    <canvas id="global-confetti-canvas" class="confetti-overlay hidden" aria-hidden="true"></canvas>
+
+    <!-- Futuristic Racing Background -->
+    <div class="bg-stage" aria-hidden="true">
+        <div class="bg-grid"></div>
+        <div class="bg-glow glow-cyan"></div>
+        <div class="bg-glow glow-purple"></div>
+    </div>
+
+    <!-- 1. HEADER -->
+    <header class="navbar">
+        <div class="navbar-inner">
+            <a href="index.html" class="brand-link" aria-label="TypeStorm Home">
+                <span class="brand-logo" aria-hidden="true">
+                    <svg viewBox="0 0 40 40" width="36" height="36" fill="none">
+                        <defs>
+                            <linearGradient id="glLogoGrad" x1="0" y1="0" x2="40" y2="40">
+                                <stop offset="0%" stop-color="#00F0FF" />
+                                <stop offset="55%" stop-color="#3B82F6" />
+                                <stop offset="100%" stop-color="#A855F7" />
+                            </linearGradient>
+                        </defs>
+                        <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#glLogoGrad)" opacity="0.18" stroke="url(#glLogoGrad)" stroke-width="2" />
+                        <path d="M23 7L12 22h8l-3 11 11-15h-8l3-11z" fill="url(#glLogoGrad)" />
+                    </svg>
+                </span>
+                <span class="brand-text">
+                    <span class="brand-title">TypeStorm</span>
+                    <span class="brand-sub">TYPING SPEED RACER</span>
+                </span>
+            </a>
+
+            <nav class="nav-links" aria-label="Primary Navigation">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="index.html#practice" class="nav-link">Practice</a>
+                <button type="button" class="nav-link active" data-section="leaderboard">Leaderboard</button>
+                <button type="button" class="nav-link" data-section="profile">Profile</button>
+            </nav>
+
+            <div class="nav-right">
+                <button type="button" id="btn-theme-toggle" class="icon-pill-btn" aria-label="Toggle Dark or Light Mode">
+                    <span id="theme-icon" aria-hidden="true">🌙</span>
+                    <span id="theme-label" class="hide-sm">Dark</span>
+                </button>
+
+                <!-- Player Profile / Auth Header Section -->
+                <div id="header-auth-guest" class="header-auth-box">
+                    <button type="button" id="btn-open-auth" class="btn btn-primary btn-sm">Sign In / Register</button>
+                </div>
+
+                <div id="header-auth-user" class="header-user-pill hidden">
+                    <span id="header-user-avatar" class="avatar-dot" aria-hidden="true"></span>
+                    <div class="header-user-meta">
+                        <span id="header-username" class="header-username">Racer</span>
+                        <span id="header-user-rank" class="header-rank-tag mono">Global: —</span>
+                    </div>
+                    <button type="button" id="btn-sign-out" class="btn btn-ghost btn-xs" title="Sign Out">Sign Out</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <!-- Config Notice Banner (shown only if Supabase credentials are still placeholders) -->
+        <div id="supabase-setup-banner" class="glass-card config-banner hidden" role="status">
+            <div class="config-banner-body">
+                <span class="config-badge">BACKEND CONFIG REQUIRED</span>
+                <h3>Connect Your Supabase Project for Live Global Rankings</h3>
+                <p>
+                    No fake leaderboard rows are shown. Add your public <code>url</code> and <code>anonKey</code> in
+                    <code>website/public/js/supabase-config.js</code> and run <code>website/supabase/schema.sql</code> in Supabase SQL Editor.
+                </p>
+            </div>
+            <a href="index.html#practice" class="btn btn-secondary btn-sm">Go to Typing Practice →</a>
+        </div>
+
+        <!-- Celebration Toast -->
+        <div id="celebration-banner" class="glass-card celebration-banner hidden" role="status">
+            <span class="celebration-icon" aria-hidden="true">🏆</span>
+            <div id="celebration-text" class="celebration-text">New Personal Best Achieved!</div>
+            <button type="button" id="btn-close-celebration" class="btn btn-ghost btn-xs">✕</button>
+        </div>
+
+        <!-- =======================================================
+             VIEW A: GLOBAL LEADERBOARD DASHBOARD
+             ======================================================= -->
+        <section id="section-leaderboard" class="view-section active" aria-labelledby="lb-main-title">
+            <div class="hero-header glass-card">
+                <div>
+                    <span class="kicker">WORLDWIDE TYPING ARENA</span>
+                    <h1 id="lb-main-title" class="page-title">TypeStorm Global Championship</h1>
+                    <p class="page-subtitle">
+                        Qualifying rule: <strong>90%+ accuracy</strong> required. Ranked by highest WPM, accuracy tie-breaker, and earliest achievement.
+                    </p>
+                </div>
+                <div class="hero-cta-group">
+                    <a href="index.html#practice" class="btn btn-primary">Race Now ⚡</a>
+                    <button type="button" id="btn-refresh-lb" class="btn btn-secondary">
+                        <span id="refresh-icon" aria-hidden="true">↻</span>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3 Main Leaderboard Tabs + Search + Duration Filters -->
+            <div class="controls-bar glass-card">
+                <div class="tabs-row" role="tablist" aria-label="Leaderboard Categories">
+                    <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="global">
+                        🏆 Global Championship
+                    </button>
+                    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="timed">
+                        ⏱ Timed Challenge
+                    </button>
+                    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="free">
+                        ∞ Free Practice
+                    </button>
+                </div>
+
+                <div class="filters-row">
+                    <!-- Duration Filters (Visible only on Timed Challenge tab) -->
+                    <div id="timed-duration-filters" class="duration-pills hidden" aria-label="Timed Race Duration">
+                        <button type="button" class="dur-pill active" data-duration="30">30s</button>
+                        <button type="button" class="dur-pill" data-duration="60">60s</button>
+                        <button type="button" class="dur-pill" data-duration="90">90s</button>
+                        <button type="button" class="dur-pill" data-duration="120">120s</button>
+                    </div>
+
+                    <div class="search-box">
+                        <input
+                            type="search"
+                            id="search-username-input"
+                            class="search-input"
+                            placeholder="Search players by username..."
+                            aria-label="Search players by username"
+                        />
+                    </div>
+
+                    <div id="my-rank-highlight" class="my-rank-chip hidden">
+                        <span>Your Rank:</span>
+                        <strong id="my-rank-val" class="mono">—</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top 3 Podium (Global Championship Tab) -->
+            <div id="podium-section" class="podium-grid hidden" aria-label="Top Three Champions"></div>
+
+            <!-- Main Rankings Card -->
+            <div class="glass-card table-card">
+                <div id="lb-error-alert" class="alert-box error hidden" role="alert"></div>
+
+                <div id="lb-loading" class="state-box hidden">
+                    <div class="spinner" aria-hidden="true"></div>
+                    <p>Synchronizing global championship standings...</p>
+                </div>
+
+                <div id="lb-empty" class="state-box hidden">
+                    <div class="empty-emoji" aria-hidden="true">🏁</div>
+                    <h3 id="lb-empty-title">No Qualifying Records Yet</h3>
+                    <p id="lb-empty-desc">
+                        Sign in and complete a race with at least 90% accuracy to claim the #1 global rank!
+                    </p>
+                    <a href="index.html#practice" class="btn btn-primary">Start Practicing</a>
+                </div>
+
+                <div id="lb-table-wrap" class="table-responsive hidden">
+                    <table class="ranking-table" aria-label="Global Rankings Table">
+                        <thead id="lb-table-head"></thead>
+                        <tbody id="lb-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- =======================================================
+             VIEW B: PERSONAL STATISTICS & PROFILE
+             ======================================================= -->
+        <section id="section-profile" class="view-section" aria-labelledby="profile-main-title">
+            <div class="hero-header glass-card">
+                <div>
+                    <span class="kicker">PERSONAL PERFORMANCE TELEMETRY</span>
+                    <h1 id="profile-main-title" class="page-title">Racer Statistics &amp; Profile</h1>
+                    <p class="page-subtitle">Track your global standing, category personal bests, total practice time, and WPM progression.</p>
+                </div>
+                <div class="hero-cta-group">
+                    <button type="button" class="btn btn-secondary" data-section="leaderboard">← Back to Leaderboard</button>
+                    <a href="index.html#practice" class="btn btn-primary">Race Now ⚡</a>
+                </div>
+            </div>
+
+            <div id="profile-guest-prompt" class="glass-card state-box hidden">
+                <div class="empty-emoji" aria-hidden="true">🔐</div>
+                <h3>Sign In to View Your Global Profile</h3>
+                <p>Create a unique racer username or sign in to track personal statistics across devices.</p>
+                <button type="button" id="btn-profile-signin" class="btn btn-primary">Sign In / Register</button>
+            </div>
+
+            <div id="profile-stats-body" class="stats-stack hidden">
+                <!-- Racer Identity Card -->
+                <div class="glass-card profile-identity-card">
+                    <div class="identity-left">
+                        <div id="profile-avatar-lg" class="avatar-lg"></div>
+                        <div>
+                            <h2 id="profile-username-title" class="profile-username">—</h2>
+                            <p id="profile-member-since" class="profile-since">Registered Racer</p>
+                        </div>
+                    </div>
+                    <div class="identity-right">
+                        <span class="rank-pill-lg">Global Rank: <strong id="stat-global-rank" class="mono">Unranked</strong></span>
+                    </div>
+                </div>
+
+                <!-- 6 Core Stat Cards + Global Rank = All 7 Personal Metrics -->
+                <div class="stats-grid">
+                    <div class="stat-card glass-card">
+                        <span class="stat-label">BEST WPM</span>
+                        <span id="stat-best-wpm" class="stat-value mono cyan">0</span>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <span class="stat-label">BEST ACCURACY</span>
+                        <span id="stat-best-accuracy" class="stat-value mono green">0%</span>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <span class="stat-label">TOTAL RACES</span>
+                        <span id="stat-total-races" class="stat-value mono">0</span>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <span class="stat-label">AVERAGE WPM</span>
+                        <span id="stat-avg-wpm" class="stat-value mono purple">0</span>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <span class="stat-label">AVERAGE ACCURACY</span>
+                        <span id="stat-avg-accuracy" class="stat-value mono">0%</span>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <span class="stat-label">TOTAL PRACTICE TIME</span>
+                        <span id="stat-total-time" class="stat-value mono orange">0s</span>
+                    </div>
+                </div>
+
+                <!-- Category Personal Bests -->
+                <div class="glass-card category-pbs-card">
+                    <h3>Personal Bests by Category</h3>
+                    <div id="category-pbs-grid" class="category-pbs-grid"></div>
+                </div>
+
+                <!-- WPM Improvement Graph -->
+                <div class="glass-card chart-card">
+                    <div class="chart-top">
+                        <div>
+                            <h3>WPM Improvement Graph</h3>
+                            <p>Chronological speed (cyan) and accuracy % (purple) across your recorded sessions</p>
+                        </div>
+                    </div>
+                    <div class="chart-wrap">
+                        <canvas id="stats-wpm-chart" width="960" height="260" aria-label="WPM improvement graph"></canvas>
+                    </div>
+                </div>
+
+                <!-- Recent Race History -->
+                <div class="glass-card table-card">
+                    <h3 class="sub-heading">Recent Race Submissions</h3>
+                    <div id="profile-history-empty" class="state-box compact hidden">
+                        <p>No races submitted yet under this global account.</p>
+                    </div>
+                    <div id="profile-history-wrap" class="table-responsive hidden">
+                        <table class="ranking-table" aria-label="Personal Race History">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Vehicle</th>
+                                    <th>WPM</th>
+                                    <th>Accuracy</th>
+                                    <th>Time Taken</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="profile-history-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- AUTHENTICATION MODAL (Login / Register) -->
+    <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <div class="modal-card glass-card">
+            <div class="modal-header">
+                <h3 id="auth-modal-title">Racer Account</h3>
+                <button type="button" id="btn-close-auth" class="btn btn-ghost btn-xs">✕</button>
+            </div>
+
+            <div class="auth-mode-tabs">
+                <button type="button" id="tab-login" class="auth-tab active">Login</button>
+                <button type="button" id="tab-register" class="auth-tab">Register</button>
+            </div>
+
+            <div id="auth-error-msg" class="alert-box error hidden" role="alert"></div>
+
+            <form id="auth-form" class="auth-form" novalidate>
+                <div id="register-fields" class="register-only hidden">
+                    <label class="form-field">
+                        <span>Unique Racer Username</span>
+                        <input type="text" id="auth-username" placeholder="e.g. NeonViper" minlength="2" maxlength="24" />
+                    </label>
+
+                    <div class="avatar-picker-group">
+                        <span class="field-caption">Choose Vehicle Avatar</span>
+                        <div id="avatar-vehicle-picker" class="avatar-picker-row"></div>
+                    </div>
+
+                    <div class="avatar-picker-group">
+                        <span class="field-caption">Choose Accent Glow</span>
+                        <div id="avatar-color-picker" class="color-picker-row"></div>
+                    </div>
+                </div>
+
+                <label class="form-field">
+                    <span>Email Address</span>
+                    <input type="email" id="auth-email" placeholder="racer@example.com" required />
+                </label>
+
+                <label class="form-field">
+                    <span>Password</span>
+                    <input type="password" id="auth-password" placeholder="Minimum 6 characters" minlength="6" required />
+                </label>
+
+                <button type="submit" id="btn-auth-submit" class="btn btn-primary btn-full">
+                    Login to Championship
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/supabase-config.js"></script>
+    <script type="module" src="js/global-auth.js"></script>
+    <script type="module" src="js/global-leaderboard.js"></script>
+</body>
+</html>

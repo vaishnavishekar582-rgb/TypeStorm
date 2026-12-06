@@ -1429,6 +1429,8 @@
         } catch (err) {
             dom.resultsSaveStatus.textContent = `Could not save to server: ${err.message}`;
         }
+
+        window.dispatchEvent(new CustomEvent('typestorm:raceCompleted', { detail: resultPayload }));
     }
 
     /* =========================================================
@@ -2019,7 +2021,17 @@
         renderSetupOptions();
         syncSetupUi();
         bindEvents();
-        navigateTo('welcome');
+
+        const hash = window.location.hash;
+        if (hash === '#practice' || hash === '#setup') {
+            navigateTo('setup');
+        } else if (hash === '#leaderboard') {
+            navigateTo('leaderboard');
+        } else if (hash === '#profile') {
+            navigateTo('profile');
+        } else {
+            navigateTo('welcome');
+        }
     }
 
     document.addEventListener('DOMContentLoaded', init);

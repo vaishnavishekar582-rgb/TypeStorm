@@ -63,6 +63,7 @@
                 <button type="button" class="nav-link" data-nav="setup">Race Setup</button>
                 <button type="button" class="nav-link" data-nav="profile">Profile</button>
                 <button type="button" class="nav-link" data-nav="leaderboard">Leaderboard</button>
+                <a href="leaderboard.html" class="nav-link">Global 🌐</a>
             </nav>
 
             <div class="nav-controls">
@@ -688,6 +689,7 @@
                     <p class="lb-subtitle">THE FASTEST RACERS. THE BEST PERFORMANCES.</p>
                 </div>
                 <div class="lb-header-actions">
+                    <a href="leaderboard.html" class="btn btn-secondary">Global Leaderboard 🌐</a>
                     <button type="button" id="btn-lb-clear-all" class="btn btn-danger btn-sm">Clear All Participants</button>
                     <button type="button" id="btn-export-csv" class="btn btn-secondary">Export CSV</button>
                     <button type="button" id="btn-lb-race-again" class="btn btn-primary">RACE AGAIN</button>
@@ -829,5 +831,7 @@
     <script src="js/audio.js"></script>
     <script src="js/api.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/supabase-config.js"></script>
+    <script type="module" src="js/global-bridge.js"></script>
 </body>
 </html>
