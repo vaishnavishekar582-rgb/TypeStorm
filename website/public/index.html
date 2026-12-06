@@ -66,9 +66,13 @@
             </nav>
 
             <div class="nav-controls">
-                <button type="button" id="sound-toggle-btn" class="icon-pill-btn" aria-label="Toggle Sound Effects" title="Toggle Sound Effects">
+                <button type="button" id="sound-toggle-btn" class="icon-pill-btn" aria-label="Mute or Unmute Sound" title="Mute / Unmute Sound">
                     <span id="sound-icon" class="ctrl-icon" aria-hidden="true"></span>
                     <span id="sound-label" class="ctrl-text">Sound On</span>
+                </button>
+                <button type="button" id="btn-sound-settings" class="icon-pill-btn" aria-label="Open Sound Settings" title="Sound Settings">
+                    <span aria-hidden="true">⚙</span>
+                    <span class="ctrl-text">Audio</span>
                 </button>
                 <button type="button" id="theme-toggle-btn" class="icon-pill-btn" aria-label="Toggle Dark or Light Mode" title="Toggle Dark / Light Mode">
                     <span id="theme-icon" class="ctrl-icon" aria-hidden="true"></span>
@@ -95,7 +99,7 @@
                     </h1>
 
                     <p class="hero-description">
-                        Choose your vehicle, challenge the clock, improve your typing speed and race your way to the championship!
+                        Choose your vehicle, race Timed sprints or unlimited Free Practice, unlock trophies, and climb to #1 on the championship leaderboard!
                     </p>
 
                     <div class="hero-actions">
@@ -111,15 +115,15 @@
                     <div class="hero-highlights">
                         <div class="highlight-chip">
                             <span class="chip-dot dot-cyan"></span>
-                            <span>6 Racing Vehicles</span>
+                            <span>Timed &amp; Free Practice</span>
                         </div>
                         <div class="highlight-chip">
                             <span class="chip-dot dot-orange"></span>
-                            <span>Typing Streaks &amp; Badges</span>
+                            <span>Daily Racing Challenge</span>
                         </div>
                         <div class="highlight-chip">
                             <span class="chip-dot dot-purple"></span>
-                            <span>Live WPM Velocity</span>
+                            <span>Replays &amp; Trophies</span>
                         </div>
                     </div>
                 </div>
@@ -154,14 +158,12 @@
                         <canvas id="hero-track-canvas" width="600" height="240" aria-label="Animated racing preview track"></canvas>
                     </div>
 
-                    <div class="welcome-vehicle-strip" id="welcome-vehicle-strip">
-                        <!-- Populated dynamically with all 6 mini vehicle pills -->
-                    </div>
+                    <div class="welcome-vehicle-strip" id="welcome-vehicle-strip"></div>
                 </div>
             </div>
         </section>
 
-        <!-- 2. PLAYER SETUP & VEHICLE SELECTION PAGE -->
+        <!-- 2. PLAYER SETUP, DAILY CHALLENGE, CUSTOMIZATION & PRACTICE MODES -->
         <section id="view-setup" class="page-view" aria-labelledby="setup-heading">
             <div class="section-header">
                 <div>
@@ -174,13 +176,28 @@
             <div id="setup-error-banner" class="alert-banner error hidden" role="alert"></div>
 
             <div class="setup-stack">
-                <!-- Step A: Player Name & Typing Streak Profile -->
+                <!-- Daily Racing Challenge Banner -->
+                <div id="daily-challenge-card" class="glass-card daily-challenge-banner">
+                    <div class="daily-info">
+                        <span class="daily-pill">⚡ DAILY RACING CHALLENGE</span>
+                        <h3 id="daily-challenge-title" class="daily-title">Daily Circuit</h3>
+                        <p id="daily-challenge-meta" class="daily-meta">Loading daily challenge parameters...</p>
+                    </div>
+                    <div class="daily-actions">
+                        <span id="daily-status-badge" class="daily-status-pill hidden">✓ Completed Today</span>
+                        <button type="button" id="btn-play-daily" class="btn btn-secondary">
+                            <span>PLAY DAILY CHALLENGE</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 01: Player Name & Typing Streak Profile -->
                 <div class="glass-card setup-block">
                     <div class="block-header">
                         <span class="step-badge">01</span>
                         <div>
                             <h3 class="setup-name-title">ENTER YOUR RACER NAME</h3>
-                            <p>Type your racer name to load your streak profile, personal best, and achievements.</p>
+                            <p>Log in or enter your racer name to load your streak, trophies, and achievements.</p>
                         </div>
                     </div>
 
@@ -205,7 +222,6 @@
 
                     <div id="setup-login-status" class="alert-banner info hidden" role="status"></div>
 
-                    <!-- Typing Streak & Profile Status Card -->
                     <div id="setup-streak-card" class="streak-profile-card">
                         <div class="streak-card-top">
                             <div class="streak-greeting-row">
@@ -242,47 +258,80 @@
                     </div>
                 </div>
 
-                <!-- Step B: Vehicle Selection -->
+                <!-- Step 02: Vehicle Selection & Custom Paint Livery -->
                 <div class="glass-card setup-block">
                     <div class="block-header">
                         <span class="step-badge">02</span>
                         <div>
-                            <h3>Choose Your Racing Vehicle</h3>
-                            <p>Every vehicle unlocks its own animated world. All 6 machines are ready to race.</p>
+                            <h3>Choose Your Racing Vehicle &amp; Colour</h3>
+                            <p>All 6 vehicles are unlocked — pick your machine and customize its neon paint finish.</p>
                         </div>
                     </div>
 
-                    <div id="vehicle-grid" class="vehicle-grid">
-                        <!-- Rendered dynamically from data.js + vehicles.js -->
+                    <div id="vehicle-grid" class="vehicle-grid"></div>
+
+                    <div class="livery-bar">
+                        <span class="livery-label">PAINT LIVERY:</span>
+                        <div id="vehicle-color-row" class="livery-swatches"></div>
                     </div>
                 </div>
 
-                <!-- Step C & D: Typing Content + Race Duration -->
-                <div class="setup-two-col">
-                    <div class="glass-card setup-block">
-                        <div class="block-header">
-                            <span class="step-badge">03</span>
-                            <div>
-                                <h3>Choose Typing Content</h3>
-                                <p>Selected mode: <strong id="selected-content-label" class="accent-cyan">None selected</strong></p>
-                            </div>
-                        </div>
-                        <div id="content-type-grid" class="option-cards-grid cols-3">
-                            <!-- Rendered dynamically -->
+                <!-- Step 03: Practice Mode & Duration -->
+                <div class="glass-card setup-block">
+                    <div class="block-header">
+                        <span class="step-badge">03</span>
+                        <div>
+                            <h3>Practice Mode &amp; Timer</h3>
+                            <p>Choose Timed Practice (with countdown) or Free Practice (unlimited elapsed time).</p>
                         </div>
                     </div>
 
+                    <div id="practice-mode-grid" class="option-cards-grid cols-2 mode-grid-gap">
+                        <button type="button" class="choice-card" data-mode="timed">
+                            <span class="choice-check" aria-hidden="true">✓</span>
+                            <span class="choice-title">⏱ Timed Practice</span>
+                            <span class="choice-sub">Race against a 30s, 60s, 90s, or 120s countdown clock with 3-2-1-GO!</span>
+                        </button>
+                        <button type="button" class="choice-card" data-mode="free">
+                            <span class="choice-check" aria-hidden="true">✓</span>
+                            <span class="choice-title">∞ Free Practice</span>
+                            <span class="choice-sub">No time limit whatsoever — type at your pace and click Submit Race anytime.</span>
+                        </button>
+                    </div>
+
+                    <div id="duration-section" class="duration-subpanel">
+                        <span class="subpanel-label">SELECT TIMED DURATION</span>
+                        <div id="duration-grid" class="option-cards-grid cols-4"></div>
+                    </div>
+
+                    <div id="free-mode-banner" class="free-mode-notice hidden">
+                        <span>∞</span>
+                        <span><strong>Free Practice Active:</strong> No countdown or automatic timeout. Elapsed time starts on your first keystroke and runs until you click <strong>SUBMIT RACE</strong>.</span>
+                    </div>
+                </div>
+
+                <!-- Step 04: Typing Content & Difficulty -->
+                <div class="setup-two-col">
                     <div class="glass-card setup-block">
                         <div class="block-header">
                             <span class="step-badge">04</span>
                             <div>
-                                <h3>Choose Race Duration</h3>
-                                <p>Timed practice only — beat the clock before time runs out.</p>
+                                <h3>Choose Typing Content</h3>
+                                <p>Selected: <strong id="selected-content-label" class="accent-cyan">None selected</strong></p>
                             </div>
                         </div>
-                        <div id="duration-grid" class="option-cards-grid cols-2">
-                            <!-- Rendered dynamically -->
+                        <div id="content-type-grid" class="option-cards-grid cols-3"></div>
+                    </div>
+
+                    <div class="glass-card setup-block">
+                        <div class="block-header">
+                            <span class="step-badge">05</span>
+                            <div>
+                                <h3>Typing Difficulty Level</h3>
+                                <p>Selected: <strong id="selected-difficulty-label" class="accent-cyan">Medium</strong></p>
+                            </div>
                         </div>
+                        <div id="difficulty-grid" class="option-cards-grid cols-3"></div>
                     </div>
                 </div>
 
@@ -296,7 +345,7 @@
             </div>
         </section>
 
-        <!-- 3. RACE COUNTDOWN SCREEN -->
+        <!-- 3. RACE COUNTDOWN SCREEN (Timed Practice) -->
         <section id="view-countdown" class="page-view" aria-live="polite">
             <div class="countdown-stage glass-card">
                 <div class="countdown-meta" id="countdown-meta"></div>
@@ -337,11 +386,11 @@
                     <span id="dash-vehicle-name" class="dash-value">—</span>
                 </div>
                 <div class="dash-card glass-card">
-                    <span class="dash-label">CONTENT</span>
-                    <span id="dash-content-type" class="dash-value">—</span>
+                    <span class="dash-label">PRACTICE MODE</span>
+                    <span id="dash-practice-mode" class="dash-value">—</span>
                 </div>
                 <div class="dash-card glass-card dash-timer" id="dash-timer-card">
-                    <span class="dash-label">TIME LEFT</span>
+                    <span id="dash-timer-label" class="dash-label">TIME LEFT</span>
                     <span id="dash-time-left" class="dash-value mono">60s</span>
                 </div>
                 <div class="dash-card glass-card dash-wpm">
@@ -361,7 +410,10 @@
             <!-- Live Vehicle Racing Track -->
             <div class="glass-card track-card">
                 <div class="track-header">
-                    <span id="track-env-badge" class="env-badge">NEON CITY TRACK</span>
+                    <div class="track-badges-left">
+                        <span id="track-env-badge" class="env-badge">NEON CITY TRACK</span>
+                        <span id="track-lap-badge" class="env-badge hidden">LAP 1</span>
+                    </div>
                     <div class="track-progress-meta">
                         <span id="track-progress-pct" class="mono">0%</span>
                         <span>TO FINISH LINE</span>
@@ -375,7 +427,7 @@
             <!-- Typing Content & Input -->
             <div class="glass-card typing-arena-card">
                 <div class="arena-top">
-                    <span id="race-prompt-hint" class="arena-hint">Start typing below to ignite the countdown clock!</span>
+                    <span id="race-prompt-hint" class="arena-hint">Start typing below to ignite the clock!</span>
                     <span id="race-char-counter" class="arena-counter mono">0 / 0 chars</span>
                 </div>
 
@@ -413,7 +465,7 @@
         <section id="view-results" class="page-view" aria-labelledby="results-heading">
             <div class="results-container glass-card">
                 <div class="results-header">
-                    <span class="section-kicker">FINISH LINE CROSSED</span>
+                    <span id="results-mode-kicker" class="section-kicker">FINISH LINE CROSSED</span>
                     <h2 id="results-heading" class="results-title">RACE COMPLETED!</h2>
                     <div id="results-player-label" class="results-racer-tag">Racer: —</div>
                     <p id="results-motivation" class="results-motivation">Amazing Speed!</p>
@@ -425,7 +477,7 @@
                     <div id="results-vehicle-banner" class="results-vehicle-chip"></div>
                 </div>
 
-                <!-- ONLY 3 Individual Score Metrics: WPM, Accuracy (%), Time Taken -->
+                <!-- 3 Primary Score Cards: WPM, Accuracy (%), Time Taken -->
                 <div class="results-metrics-grid">
                     <div class="score-card card-wpm">
                         <span class="score-label">WORDS PER MINUTE (WPM)</span>
@@ -436,19 +488,25 @@
                         <span id="result-accuracy" class="score-number mono">0%</span>
                     </div>
                     <div class="score-card card-time">
-                        <span class="score-label">TIME TAKEN</span>
+                        <span class="score-label">TOTAL TIME TAKEN</span>
                         <span id="result-time" class="score-number mono">0s</span>
                     </div>
                 </div>
 
-                <!-- Typing Streak Results -->
+                <!-- Correctly Typed Characters & Errors Pill -->
+                <div id="results-char-breakdown" class="char-breakdown-bar">
+                    <span id="result-correct-chars" class="breakdown-pill good">✓ Correct Characters: 0</span>
+                    <span id="result-error-chars" class="breakdown-pill bad">✕ Errors: 0</span>
+                </div>
+
+                <!-- Typing Streak & Personal Best Status -->
                 <div class="results-streak-card">
                     <div class="results-streak-item">
-                        <span class="streak-item-label">🔥 CURRENT TYPING STREAK</span>
+                        <span class="streak-item-label">🔥 CURRENT STREAK</span>
                         <span id="results-current-streak" class="streak-item-val mono">0</span>
                     </div>
                     <div class="results-streak-item">
-                        <span class="streak-item-label">🏆 BEST TYPING STREAK</span>
+                        <span class="streak-item-label">🏆 BEST STREAK</span>
                         <span id="results-best-streak" class="streak-item-val mono">0</span>
                     </div>
                     <div class="results-streak-status">
@@ -456,9 +514,9 @@
                     </div>
                 </div>
 
-                <!-- Newly Unlocked Achievements (if any) -->
+                <!-- Newly Unlocked Achievements & Trophies -->
                 <div id="results-achievements-box" class="results-unlocks hidden">
-                    <div class="unlocks-header">🎖️ ACHIEVEMENT UNLOCKED!</div>
+                    <div class="unlocks-header">🎖️ NEW REWARDS UNLOCKED!</div>
                     <div id="results-unlocks-list" class="unlocks-list"></div>
                 </div>
 
@@ -472,11 +530,11 @@
             </div>
         </section>
 
-        <!-- 6. PLAYER PROFILE & ACHIEVEMENTS PAGE -->
+        <!-- 6. PLAYER PROFILE, TROPHIES, ACHIEVEMENTS & RACE REPLAY -->
         <section id="view-profile" class="page-view" aria-labelledby="profile-heading">
             <div class="section-header">
                 <div>
-                    <span class="section-kicker">RACER TELEMETRY &amp; BADGES</span>
+                    <span class="section-kicker">RACER TELEMETRY, TROPHIES &amp; REPLAYS</span>
                     <h2 id="profile-heading" class="section-title">Player Profile</h2>
                 </div>
                 <div class="lb-header-actions">
@@ -502,22 +560,23 @@
                 <div id="profile-racer-pills" class="racer-pills-row"></div>
             </div>
 
-            <!-- Profile Loading / Empty States -->
             <div id="profile-empty-state" class="glass-card lb-empty-state hidden">
                 <div class="empty-trophy" aria-hidden="true">🏎️</div>
                 <h3 id="profile-empty-title">No Profile Loaded</h3>
-                <p id="profile-empty-desc">Enter a racer name above or complete your first timed typing race to build your racer profile, streaks, and achievements.</p>
+                <p id="profile-empty-desc">Enter a racer name above or complete your first race to build your profile, trophies, and replay history.</p>
                 <button type="button" id="btn-profile-empty-race" class="btn btn-primary btn-lg">START RACING</button>
             </div>
 
-            <!-- Profile Content -->
             <div id="profile-content" class="profile-content hidden">
                 <div class="glass-card profile-hero-banner">
                     <div>
                         <span class="section-kicker">ACTIVE PROFILE</span>
                         <h3 id="profile-player-name" class="profile-hero-name">—</h3>
                     </div>
-                    <div id="profile-flame-summary" class="profile-flame-chip">🔥 0 Race Streak</div>
+                    <div class="profile-hero-actions">
+                        <div id="profile-flame-summary" class="profile-flame-chip">🔥 0 Race Streak</div>
+                        <button type="button" id="btn-reset-profile" class="btn btn-danger btn-sm">Reset Profile Data</button>
+                    </div>
                 </div>
 
                 <!-- 6 Profile Stat Cards -->
@@ -553,7 +612,7 @@
                     <div class="chart-header">
                         <div>
                             <h3>Performance Progress Over Time</h3>
-                            <p>Live WPM and Accuracy (%) trend across your completed races</p>
+                            <p>WPM and Accuracy (%) trend across your completed races</p>
                         </div>
                         <div class="chart-legend">
                             <span class="legend-item"><span class="legend-swatch swatch-wpm"></span>WPM</span>
@@ -563,6 +622,18 @@
                     <div class="chart-canvas-wrap">
                         <canvas id="profile-progress-canvas" width="960" height="250" aria-label="Player progress chart"></canvas>
                     </div>
+                </div>
+
+                <!-- Trophy Collection -->
+                <div class="glass-card profile-badges-card">
+                    <div class="chart-header">
+                        <div>
+                            <h3>Trophy Collection</h3>
+                            <p>Collectible racing cups unlocked across Timed, Free Practice, Daily Challenge &amp; Difficulty tiers</p>
+                        </div>
+                        <span id="prof-trophy-count" class="trophy-count-pill mono">0 / 6 Trophies</span>
+                    </div>
+                    <div id="profile-trophies-grid" class="achievements-grid"></div>
                 </div>
 
                 <!-- Achievement Badges -->
@@ -576,12 +647,12 @@
                     <div id="profile-achievements-grid" class="achievements-grid"></div>
                 </div>
 
-                <!-- Previous Race History -->
+                <!-- Previous Race History & Replay -->
                 <div class="glass-card leaderboard-table-card">
                     <div class="chart-header">
                         <div>
                             <h3>Previous Race History</h3>
-                            <p>Every completed race saved persistently to your racer profile</p>
+                            <p>Watch any recorded race again using Race Replay</p>
                         </div>
                     </div>
                     <div class="table-responsive">
@@ -590,11 +661,12 @@
                                 <tr>
                                     <th>#</th>
                                     <th>Vehicle</th>
-                                    <th>Content</th>
+                                    <th>Mode / Diff</th>
                                     <th>WPM</th>
                                     <th>Accuracy</th>
                                     <th>Time Taken</th>
                                     <th>Streak</th>
+                                    <th>Replay</th>
                                 </tr>
                             </thead>
                             <tbody id="profile-history-tbody"></tbody>
@@ -604,7 +676,7 @@
             </div>
         </section>
 
-        <!-- 7. LEADERBOARD PAGE -->
+        <!-- 7. CHAMPIONSHIP LEADERBOARD -->
         <section id="view-leaderboard" class="page-view" aria-labelledby="leaderboard-heading">
             <div class="leaderboard-header-card glass-card">
                 <div class="lb-title-wrap">
@@ -613,6 +685,7 @@
                     <p class="lb-subtitle">THE FASTEST RACERS. THE BEST PERFORMANCES.</p>
                 </div>
                 <div class="lb-header-actions">
+                    <button type="button" id="btn-export-csv" class="btn btn-secondary">Export CSV</button>
                     <button type="button" id="btn-lb-race-again" class="btn btn-primary">RACE AGAIN</button>
                     <button type="button" id="btn-lb-home" class="btn btn-ghost">BACK TO HOME</button>
                 </div>
@@ -629,7 +702,7 @@
                 <div id="leaderboard-empty" class="lb-empty-state hidden">
                     <div class="empty-trophy" aria-hidden="true">🏆</div>
                     <h3>No Champions Yet</h3>
-                    <p>Be the first racer on the grid! Complete a timed typing race to claim the #1 championship spot.</p>
+                    <p>Be the first racer on the grid! Complete a race to claim the #1 championship spot.</p>
                     <button type="button" id="btn-empty-start" class="btn btn-primary btn-lg">START RACING</button>
                 </div>
 
@@ -646,14 +719,89 @@
                                 <th>Streak</th>
                             </tr>
                         </thead>
-                        <tbody id="leaderboard-tbody">
-                            <!-- Populated dynamically -->
-                        </tbody>
+                        <tbody id="leaderboard-tbody"></tbody>
                     </table>
                 </div>
             </div>
         </section>
     </main>
+
+    <!-- MODAL 1: Sound Settings -->
+    <div id="sound-settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sound-modal-title">
+        <div class="modal-card glass-card">
+            <div class="modal-header">
+                <h3 id="sound-modal-title">Audio &amp; Sound Settings</h3>
+                <button type="button" id="btn-close-sound-modal" class="btn btn-ghost btn-sm">✕</button>
+            </div>
+            <div class="sound-toggles-list">
+                <label class="toggle-row">
+                    <span>Master Sound Enabled</span>
+                    <input type="checkbox" id="chk-sound-master" />
+                </label>
+                <label class="toggle-row">
+                    <span>Countdown Beeps (3-2-1-GO!)</span>
+                    <input type="checkbox" id="chk-sound-countdown" />
+                </label>
+                <label class="toggle-row">
+                    <span>Typing Keystroke Clicks</span>
+                    <input type="checkbox" id="chk-sound-typing" />
+                </label>
+                <label class="toggle-row">
+                    <span>Dynamic Vehicle Engine Hum</span>
+                    <input type="checkbox" id="chk-sound-engine" />
+                </label>
+                <label class="toggle-row">
+                    <span>Race Finish &amp; Reward Fanfare</span>
+                    <input type="checkbox" id="chk-sound-finish" />
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Reset Profile Confirmation -->
+    <div id="reset-confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+        <div class="modal-card glass-card">
+            <div class="modal-header">
+                <h3 id="reset-modal-title">Confirm Profile Reset</h3>
+                <button type="button" id="btn-cancel-reset-x" class="btn btn-ghost btn-sm">✕</button>
+            </div>
+            <p id="reset-confirm-text" class="modal-body-text">
+                Are you sure you want to permanently reset all stats, streaks, trophies, achievements, and race history for this player?
+            </p>
+            <div class="modal-actions">
+                <button type="button" id="btn-cancel-reset" class="btn btn-ghost">Cancel</button>
+                <button type="button" id="btn-confirm-reset" class="btn btn-danger">Confirm Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Race Replay Viewer -->
+    <div id="replay-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="replay-modal-title">
+        <div class="modal-card modal-wide glass-card">
+            <div class="modal-header">
+                <div>
+                    <span class="section-kicker">RACE TELEMETRY REPLAY</span>
+                    <h3 id="replay-modal-title">Race Replay</h3>
+                </div>
+                <button type="button" id="btn-close-replay" class="btn btn-ghost btn-sm">✕ Close</button>
+            </div>
+
+            <div id="replay-meta-row" class="countdown-meta"></div>
+
+            <div class="race-canvas-wrap">
+                <canvas id="replay-canvas" width="900" height="190" aria-label="Race replay canvas"></canvas>
+            </div>
+
+            <div id="replay-passage-preview" class="passage-display replay-passage"></div>
+
+            <div class="replay-controls">
+                <button type="button" id="btn-replay-toggle" class="btn btn-primary btn-sm">Pause</button>
+                <button type="button" id="btn-replay-restart" class="btn btn-secondary btn-sm">Restart</button>
+                <button type="button" id="btn-replay-speed" class="btn btn-ghost btn-sm">Speed: 1x</button>
+                <span id="replay-time-readout" class="mono replay-readout">0s / 0s • 0 WPM</span>
+            </div>
+        </div>
+    </div>
 
     <script src="/js/data.js"></script>
     <script src="/js/vehicles.js"></script>

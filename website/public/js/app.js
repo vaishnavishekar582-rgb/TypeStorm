@@ -1,9 +1,23 @@
 (function () {
     'use strict';
 
-    const { VEHICLES, CONTENT_TYPES, DURATIONS, pickPassage, getVehicleById, getContentTypeById } = window.TypeStormData;
+    const {
+        VEHICLES,
+        VEHICLE_COLORS,
+        CONTENT_TYPES,
+        DIFFICULTIES,
+        DURATIONS,
+        pickPassage,
+        pickDailyPassage,
+        getVehicleById,
+        getVehicleColors,
+        getContentTypeById,
+        getDifficultyById
+    } = window.TypeStormData;
+
     const {
         getVehicleSvg,
+        getTrophySvg,
         createHeroTrackRenderer,
         drawCountdownPreview,
         createRaceTrackRenderer,
@@ -11,6 +25,7 @@
         launchConfetti,
         drawProfileProgressChart
     } = window.TypeStormVisuals;
+
     const AudioFX = window.TypeStormAudio;
     const Api = window.TypeStormApi;
 
@@ -23,24 +38,54 @@
         setup: {
             playerName: '',
             vehicleId: null,
+            vehicleColor: 'default',
+            mode: 'timed',
+            duration: null,
             contentType: null,
-            duration: null
+            difficulty: 'medium'
         },
         loggedInKey: '',
         activeProfile: null,
+        dailyChallenge: null,
+        pendingDailyRun: null,
+        currentProfileName: '',
         race: {
             raceId: '',
+            isDailyChallenge: false,
+            dailyDate: '',
+            mode: 'timed',
+            difficulty: 'medium',
+            vehicleId: 'supercar',
+            vehicleColor: 'default',
+            contentType: 'sentence',
+            duration: 60,
             passage: '',
+            initialPassage: '',
             previousPassage: '',
             typedText: '',
+            lapNumber: 1,
+            completedLapsCorrect: 0,
+            completedLapsChars: 0,
             started: false,
             finished: false,
             submitted: false,
             startTimeMs: 0,
             totalKeystrokes: 0,
             correctKeystrokes: 0,
+            lastFrameTimeMs: -1,
+            replayFrames: [],
             timerInterval: null,
             charSpans: []
+        },
+        replay: {
+            active: false,
+            playing: false,
+            speed: 1,
+            rafId: 0,
+            raceData: null,
+            simTimeMs: 0,
+            lastTickMs: 0,
+            renderer: null
         },
         renderers: {
             hero: null,
@@ -68,6 +113,7 @@
         soundToggleBtn: document.getElementById('sound-toggle-btn'),
         soundIcon: document.getElementById('sound-icon'),
         soundLabel: document.getElementById('sound-label'),
+        btnSoundSettings: document.getElementById('btn-sound-settings'),
         countdownMuteBtn: document.getElementById('countdown-mute-btn'),
 
         // Welcome
@@ -76,7 +122,13 @@
         btnStartRacing: document.getElementById('btn-start-racing'),
         btnSeeLeaderboard: document.getElementById('btn-see-leaderboard'),
 
-        // Setup & Streak Card
+        // Daily Challenge
+        dailyChallengeTitle: document.getElementById('daily-challenge-title'),
+        dailyChallengeMeta: document.getElementById('daily-challenge-meta'),
+        dailyStatusBadge: document.getElementById('daily-status-badge'),
+        btnPlayDaily: document.getElementById('btn-play-daily'),
+
+        // Setup
         setupErrorBanner: document.getElementById('setup-error-banner'),
         playerNameInput: document.getElementById('player-name-input'),
         btnRacerLogin: document.getElementById('btn-racer-login'),
@@ -92,9 +144,15 @@
         setupTotalRaces: document.getElementById('setup-total-races'),
         setupAchievementsPreview: document.getElementById('setup-achievements-preview'),
         vehicleGrid: document.getElementById('vehicle-grid'),
+        vehicleColorRow: document.getElementById('vehicle-color-row'),
+        practiceModeGrid: document.getElementById('practice-mode-grid'),
+        durationSection: document.getElementById('duration-section'),
+        durationGrid: document.getElementById('duration-grid'),
+        freeModeBanner: document.getElementById('free-mode-banner'),
         contentTypeGrid: document.getElementById('content-type-grid'),
         selectedContentLabel: document.getElementById('selected-content-label'),
-        durationGrid: document.getElementById('duration-grid'),
+        difficultyGrid: document.getElementById('difficulty-grid'),
+        selectedDifficultyLabel: document.getElementById('selected-difficulty-label'),
         btnStartTheRace: document.getElementById('btn-start-the-race'),
 
         // Countdown
@@ -106,13 +164,15 @@
         // Race
         dashPlayerName: document.getElementById('dash-player-name'),
         dashVehicleName: document.getElementById('dash-vehicle-name'),
-        dashContentType: document.getElementById('dash-content-type'),
+        dashPracticeMode: document.getElementById('dash-practice-mode'),
         dashTimerCard: document.getElementById('dash-timer-card'),
+        dashTimerLabel: document.getElementById('dash-timer-label'),
         dashTimeLeft: document.getElementById('dash-time-left'),
         dashLiveWpm: document.getElementById('dash-live-wpm'),
         dashLiveAccuracy: document.getElementById('dash-live-accuracy'),
         dashLiveStreak: document.getElementById('dash-live-streak'),
         trackEnvBadge: document.getElementById('track-env-badge'),
+        trackLapBadge: document.getElementById('track-lap-badge'),
         trackProgressPct: document.getElementById('track-progress-pct'),
         raceTrackCanvas: document.getElementById('race-track-canvas'),
         racePromptHint: document.getElementById('race-prompt-hint'),
@@ -122,6 +182,7 @@
         btnSubmitRace: document.getElementById('btn-submit-race'),
 
         // Results
+        resultsModeKicker: document.getElementById('results-mode-kicker'),
         resultsPlayerLabel: document.getElementById('results-player-label'),
         resultsMotivation: document.getElementById('results-motivation'),
         resultsPbBadge: document.getElementById('results-pb-badge'),
@@ -130,6 +191,8 @@
         resultWpm: document.getElementById('result-wpm'),
         resultAccuracy: document.getElementById('result-accuracy'),
         resultTime: document.getElementById('result-time'),
+        resultCorrectChars: document.getElementById('result-correct-chars'),
+        resultErrorChars: document.getElementById('result-error-chars'),
         resultsCurrentStreak: document.getElementById('results-current-streak'),
         resultsBestStreak: document.getElementById('results-best-streak'),
         resultsStreakNote: document.getElementById('results-streak-note'),
@@ -150,13 +213,16 @@
         profileContent: document.getElementById('profile-content'),
         profilePlayerName: document.getElementById('profile-player-name'),
         profileFlameSummary: document.getElementById('profile-flame-summary'),
+        btnResetProfile: document.getElementById('btn-reset-profile'),
         profCurrentStreak: document.getElementById('prof-current-streak'),
         profBestStreak: document.getElementById('prof-best-streak'),
         profPbWpm: document.getElementById('prof-pb-wpm'),
         profAvgAccuracy: document.getElementById('prof-avg-accuracy'),
         profTotalRaces: document.getElementById('prof-total-races'),
         profTotalAchievements: document.getElementById('prof-total-achievements'),
+        profTrophyCount: document.getElementById('prof-trophy-count'),
         profileProgressCanvas: document.getElementById('profile-progress-canvas'),
+        profileTrophiesGrid: document.getElementById('profile-trophies-grid'),
         profileAchievementsGrid: document.getElementById('profile-achievements-grid'),
         profileHistoryTbody: document.getElementById('profile-history-tbody'),
         btnProfileRace: document.getElementById('btn-profile-race'),
@@ -168,22 +234,74 @@
         leaderboardEmpty: document.getElementById('leaderboard-empty'),
         leaderboardTableWrap: document.getElementById('leaderboard-table-wrap'),
         leaderboardTbody: document.getElementById('leaderboard-tbody'),
+        btnExportCsv: document.getElementById('btn-export-csv'),
         btnLbRaceAgain: document.getElementById('btn-lb-race-again'),
         btnLbHome: document.getElementById('btn-lb-home'),
-        btnEmptyStart: document.getElementById('btn-empty-start')
+        btnEmptyStart: document.getElementById('btn-empty-start'),
+
+        // Modals
+        soundSettingsModal: document.getElementById('sound-settings-modal'),
+        btnCloseSoundModal: document.getElementById('btn-close-sound-modal'),
+        chkSoundMaster: document.getElementById('chk-sound-master'),
+        chkSoundCountdown: document.getElementById('chk-sound-countdown'),
+        chkSoundTyping: document.getElementById('chk-sound-typing'),
+        chkSoundEngine: document.getElementById('chk-sound-engine'),
+        chkSoundFinish: document.getElementById('chk-sound-finish'),
+
+        resetConfirmModal: document.getElementById('reset-confirm-modal'),
+        resetConfirmText: document.getElementById('reset-confirm-text'),
+        btnCancelResetX: document.getElementById('btn-cancel-reset-x'),
+        btnCancelReset: document.getElementById('btn-cancel-reset'),
+        btnConfirmReset: document.getElementById('btn-confirm-reset'),
+
+        replayModal: document.getElementById('replay-modal'),
+        btnCloseReplay: document.getElementById('btn-close-replay'),
+        replayMetaRow: document.getElementById('replay-meta-row'),
+        replayCanvas: document.getElementById('replay-canvas'),
+        replayPassagePreview: document.getElementById('replay-passage-preview'),
+        btnReplayToggle: document.getElementById('btn-replay-toggle'),
+        btnReplayRestart: document.getElementById('btn-replay-restart'),
+        btnReplaySpeed: document.getElementById('btn-replay-speed'),
+        replayTimeReadout: document.getElementById('replay-time-readout')
     };
 
     /* =========================================================
-       Theme & Sound Controls
+       Formatting Utilities
+       ========================================================= */
+
+    function formatMinutesSeconds(totalSeconds) {
+        const sec = Math.max(0, Math.round(Number(totalSeconds) || 0));
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        if (mins === 0) return `${rem}s`;
+        return `${mins}m ${rem}s`;
+    }
+
+    function formatClockMMSS(totalSeconds) {
+        const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    /* =========================================================
+       Theme & Sound Settings
        ========================================================= */
 
     function initTheme() {
         let saved = 'dark';
         try {
             const raw = localStorage.getItem(THEME_KEY);
-            if (raw === 'light' || raw === 'dark') {
-                saved = raw;
-            }
+            if (raw === 'light' || raw === 'dark') saved = raw;
         } catch (e) {}
         applyTheme(saved);
     }
@@ -208,7 +326,8 @@
     }
 
     function refreshSoundUi() {
-        const muted = AudioFX.isMuted();
+        const s = AudioFX.getSettings();
+        const muted = !s.master;
         dom.soundLabel.textContent = muted ? 'Muted' : 'Sound On';
         dom.countdownMuteBtn.textContent = muted ? 'Unmute Sound' : 'Mute Sound';
         dom.soundIcon.innerHTML = muted
@@ -222,10 +341,16 @@
                     <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
                     <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
                </svg>`;
+
+        dom.chkSoundMaster.checked = s.master;
+        dom.chkSoundCountdown.checked = s.countdown;
+        dom.chkSoundTyping.checked = s.typing;
+        dom.chkSoundEngine.checked = s.engine;
+        dom.chkSoundFinish.checked = s.finish;
     }
 
     /* =========================================================
-       Navigation & Cleanup (Abandoning race never saves streak)
+       Navigation & Lifecycle Cleanup
        ========================================================= */
 
     function cleanupActiveProcesses() {
@@ -254,6 +379,7 @@
 
     function navigateTo(viewName, options = {}) {
         cleanupActiveProcesses();
+        closeReplayModal();
         state.currentView = viewName;
 
         Object.keys(dom.views).forEach((key) => {
@@ -276,6 +402,7 @@
             clearSetupError();
             syncSetupUi();
             lookupAndRenderSetupProfile(state.setup.playerName);
+            refreshDailyChallenge(state.setup.playerName);
         } else if (viewName === 'profile') {
             openProfilePage(options.playerName || state.setup.playerName);
         } else if (viewName === 'leaderboard') {
@@ -284,7 +411,7 @@
     }
 
     /* =========================================================
-       Preferences & Setup Streak Profile Lookup
+       Preferences, Setup & Daily Challenge
        ========================================================= */
 
     function loadSavedPreferences() {
@@ -292,18 +419,13 @@
             const raw = localStorage.getItem(PREFS_KEY);
             if (!raw) return;
             const parsed = JSON.parse(raw);
-            if (typeof parsed.playerName === 'string') {
-                state.setup.playerName = parsed.playerName;
-            }
-            if (typeof parsed.vehicleId === 'string') {
-                state.setup.vehicleId = parsed.vehicleId;
-            }
-            if (typeof parsed.contentType === 'string') {
-                state.setup.contentType = parsed.contentType;
-            }
-            if ([30, 60, 90, 120].includes(Number(parsed.duration))) {
-                state.setup.duration = Number(parsed.duration);
-            }
+            if (typeof parsed.playerName === 'string') state.setup.playerName = parsed.playerName;
+            if (typeof parsed.vehicleId === 'string') state.setup.vehicleId = parsed.vehicleId;
+            if (typeof parsed.vehicleColor === 'string') state.setup.vehicleColor = parsed.vehicleColor;
+            if (parsed.mode === 'timed' || parsed.mode === 'free') state.setup.mode = parsed.mode;
+            if (typeof parsed.contentType === 'string') state.setup.contentType = parsed.contentType;
+            if (typeof parsed.difficulty === 'string') state.setup.difficulty = parsed.difficulty;
+            if ([30, 60, 90, 120].includes(Number(parsed.duration))) state.setup.duration = Number(parsed.duration);
         } catch (e) {}
     }
 
@@ -319,14 +441,15 @@
         ).join('');
     }
 
-    function renderSetupOptions() {
+    function renderSetupVehicles() {
+        const colorId = state.setup.vehicleColor || 'default';
         dom.vehicleGrid.innerHTML = VEHICLES.map((v) => {
             return `
                 <button type="button" class="vehicle-card" data-vehicle-id="${v.id}">
                     <div class="vehicle-stage-banner" style="background: ${v.bannerGradient}">
                         <span class="vehicle-env-tag">${escapeHtml(v.envTag)}</span>
                         <span class="selected-indicator">SELECTED</span>
-                        ${getVehicleSvg(v.id, 'card')}
+                        ${getVehicleSvg(v.id, 'card', colorId)}
                     </div>
                     <div class="vehicle-card-body">
                         <span class="vehicle-card-title">${escapeHtml(v.name)}</span>
@@ -345,6 +468,64 @@
             });
         });
 
+        dom.vehicleGrid.querySelectorAll('.vehicle-card').forEach((card) => {
+            card.classList.toggle('selected', card.getAttribute('data-vehicle-id') === state.setup.vehicleId);
+        });
+    }
+
+    function renderSetupOptions() {
+        renderSetupVehicles();
+
+        // Paint Livery Swatches
+        dom.vehicleColorRow.innerHTML = VEHICLE_COLORS.map((c) => {
+            return `
+                <button type="button" class="livery-swatch" data-color-id="${c.id}">
+                    <span class="swatch-dot" style="background: ${c.swatch}"></span>
+                    <span>${escapeHtml(c.label)}</span>
+                </button>
+            `;
+        }).join('');
+
+        dom.vehicleColorRow.querySelectorAll('.livery-swatch').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.setup.vehicleColor = btn.getAttribute('data-color-id');
+                savePreferences();
+                renderSetupVehicles();
+                syncSetupUi();
+            });
+        });
+
+        // Practice Mode Toggle (Timed vs Free Practice)
+        dom.practiceModeGrid.querySelectorAll('.choice-card').forEach((card) => {
+            card.addEventListener('click', () => {
+                state.setup.mode = card.getAttribute('data-mode');
+                clearSetupError();
+                savePreferences();
+                syncSetupUi();
+            });
+        });
+
+        // Timed Durations
+        dom.durationGrid.innerHTML = DURATIONS.map((d) => {
+            return `
+                <button type="button" class="choice-card" data-duration="${d.seconds}">
+                    <span class="choice-check" aria-hidden="true">✓</span>
+                    <span class="choice-title">${escapeHtml(d.label)}</span>
+                    <span class="choice-sub">${escapeHtml(d.tag)}</span>
+                </button>
+            `;
+        }).join('');
+
+        dom.durationGrid.querySelectorAll('.choice-card').forEach((card) => {
+            card.addEventListener('click', () => {
+                state.setup.duration = Number(card.getAttribute('data-duration'));
+                clearSetupError();
+                savePreferences();
+                syncSetupUi();
+            });
+        });
+
+        // Content Types
         dom.contentTypeGrid.innerHTML = CONTENT_TYPES.map((c) => {
             return `
                 <button type="button" class="choice-card" data-content-id="${c.id}">
@@ -364,19 +545,20 @@
             });
         });
 
-        dom.durationGrid.innerHTML = DURATIONS.map((d) => {
+        // Difficulty Levels
+        dom.difficultyGrid.innerHTML = DIFFICULTIES.map((diff) => {
             return `
-                <button type="button" class="choice-card" data-duration="${d.seconds}">
+                <button type="button" class="choice-card" data-difficulty="${diff.id}">
                     <span class="choice-check" aria-hidden="true">✓</span>
-                    <span class="choice-title">${escapeHtml(d.label)}</span>
-                    <span class="choice-sub">${escapeHtml(d.tag)}</span>
+                    <span class="choice-title">${escapeHtml(diff.label)}</span>
+                    <span class="choice-sub">${escapeHtml(diff.description)}</span>
                 </button>
             `;
         }).join('');
 
-        dom.durationGrid.querySelectorAll('.choice-card').forEach((card) => {
+        dom.difficultyGrid.querySelectorAll('.choice-card').forEach((card) => {
             card.addEventListener('click', () => {
-                state.setup.duration = Number(card.getAttribute('data-duration'));
+                state.setup.difficulty = card.getAttribute('data-difficulty');
                 clearSetupError();
                 savePreferences();
                 syncSetupUi();
@@ -391,25 +573,57 @@
             card.classList.toggle('selected', card.getAttribute('data-vehicle-id') === state.setup.vehicleId);
         });
 
-        dom.contentTypeGrid.querySelectorAll('.choice-card').forEach((card) => {
-            card.classList.toggle('selected', card.getAttribute('data-content-id') === state.setup.contentType);
+        dom.vehicleColorRow.querySelectorAll('.livery-swatch').forEach((btn) => {
+            btn.classList.toggle('selected', btn.getAttribute('data-color-id') === (state.setup.vehicleColor || 'default'));
         });
 
-        if (state.setup.contentType) {
-            dom.selectedContentLabel.textContent = getContentTypeById(state.setup.contentType).label;
-        } else {
-            dom.selectedContentLabel.textContent = 'None selected';
-        }
+        dom.practiceModeGrid.querySelectorAll('.choice-card').forEach((card) => {
+            card.classList.toggle('selected', card.getAttribute('data-mode') === state.setup.mode);
+        });
+
+        const isFree = state.setup.mode === 'free';
+        dom.durationSection.classList.toggle('hidden', isFree);
+        dom.freeModeBanner.classList.toggle('hidden', !isFree);
 
         dom.durationGrid.querySelectorAll('.choice-card').forEach((card) => {
             card.classList.toggle('selected', Number(card.getAttribute('data-duration')) === state.setup.duration);
         });
+
+        dom.contentTypeGrid.querySelectorAll('.choice-card').forEach((card) => {
+            card.classList.toggle('selected', card.getAttribute('data-content-id') === state.setup.contentType);
+        });
+        dom.selectedContentLabel.textContent = state.setup.contentType
+            ? getContentTypeById(state.setup.contentType).label
+            : 'None selected';
+
+        dom.difficultyGrid.querySelectorAll('.choice-card').forEach((card) => {
+            card.classList.toggle('selected', card.getAttribute('data-difficulty') === state.setup.difficulty);
+        });
+        dom.selectedDifficultyLabel.textContent = getDifficultyById(state.setup.difficulty).label;
+    }
+
+    async function refreshDailyChallenge(playerName) {
+        try {
+            const data = await Api.fetchDailyChallenge(playerName);
+            if (!data || !data.challenge) return;
+            state.dailyChallenge = data.challenge;
+            const c = data.challenge;
+            const veh = getVehicleById(c.vehicleId);
+            const diff = getDifficultyById(c.difficulty);
+            dom.dailyChallengeTitle.textContent = c.title;
+            dom.dailyChallengeMeta.textContent =
+                `${veh.name} • ${diff.label} Paragraph • ${c.duration}s • Target: ${c.targetWpm}+ WPM & ${c.targetAccuracy}%+ Acc`;
+            dom.dailyStatusBadge.classList.toggle('hidden', !data.completedToday);
+        } catch (e) {}
     }
 
     let profileLookupTimer = null;
     function scheduleSetupProfileLookup(name) {
         clearTimeout(profileLookupTimer);
-        profileLookupTimer = setTimeout(() => lookupAndRenderSetupProfile(name), 200);
+        profileLookupTimer = setTimeout(() => {
+            lookupAndRenderSetupProfile(name);
+            refreshDailyChallenge(name);
+        }, 200);
     }
 
     function renderNewRacerCard() {
@@ -435,7 +649,6 @@
 
         try {
             const data = await Api.fetchProfile(trimmed);
-            // Guard against stale async responses after further typing
             if (dom.playerNameInput.value.trim().toLowerCase() !== trimmed.toLowerCase()) {
                 return;
             }
@@ -519,11 +732,47 @@
             }
 
             await lookupAndRenderSetupProfile(clean);
+            await refreshDailyChallenge(clean);
             return res;
         } catch (err) {
             showSetupError(err.message || 'Unable to log in racer.');
             return null;
         }
+    }
+
+    async function startDailyChallengeRace() {
+        const name = dom.playerNameInput.value.trim().replace(/\s+/g, ' ');
+        if (!name) {
+            showSetupError('Please enter your racer name before starting the Daily Racing Challenge.');
+            dom.playerNameInput.focus();
+            return;
+        }
+        if (!state.dailyChallenge) {
+            await refreshDailyChallenge(name);
+        }
+        if (!state.dailyChallenge) {
+            showSetupError('Daily Challenge is currently unavailable.');
+            return;
+        }
+        if (state.loggedInKey !== name.toLowerCase()) {
+            const loginRes = await performRacerLogin(name);
+            if (!loginRes) return;
+        }
+
+        const c = state.dailyChallenge;
+        state.pendingDailyRun = {
+            isDailyChallenge: true,
+            dailyDate: c.dateKey,
+            vehicleId: c.vehicleId,
+            vehicleColor: state.setup.vehicleColor || 'default',
+            contentType: c.contentType,
+            difficulty: c.difficulty,
+            mode: 'timed',
+            duration: c.duration,
+            passage: pickDailyPassage(c.seed, c.contentType, c.difficulty)
+        };
+        clearSetupError();
+        startCountdownSequence(state.pendingDailyRun);
     }
 
     async function validateAndStartRace() {
@@ -540,12 +789,12 @@
             showSetupError('Please select one of the 6 racing vehicles.');
             return;
         }
-        if (!state.setup.contentType) {
-            showSetupError('Please choose a typing content mode (Sentence, Paragraph, or Random Text).');
+        if (state.setup.mode === 'timed' && ![30, 60, 90, 120].includes(state.setup.duration)) {
+            showSetupError('Please choose a timed race duration (30s, 60s, 90s, or 120s).');
             return;
         }
-        if (![30, 60, 90, 120].includes(state.setup.duration)) {
-            showSetupError('Please choose a race duration (30s, 60s, 90s, or 120s).');
+        if (!state.setup.contentType) {
+            showSetupError('Please choose a typing content mode (Sentence, Paragraph, or Random Text).');
             return;
         }
 
@@ -555,26 +804,45 @@
         }
 
         clearSetupError();
-        startCountdownSequence();
+        state.pendingDailyRun = null;
+
+        const config = {
+            isDailyChallenge: false,
+            dailyDate: '',
+            vehicleId: state.setup.vehicleId,
+            vehicleColor: state.setup.vehicleColor || 'default',
+            contentType: state.setup.contentType,
+            difficulty: state.setup.difficulty || 'medium',
+            mode: state.setup.mode,
+            duration: state.setup.mode === 'free' ? 0 : state.setup.duration
+        };
+
+        if (config.mode === 'timed') {
+            startCountdownSequence(config);
+        } else {
+            // Free Practice skips countdown and displays elapsed-time counter directly
+            beginTypingRace(config);
+        }
     }
 
     /* =========================================================
-       Countdown Screen (3 -> 2 -> 1 -> GO!)
+       Countdown Screen (Timed Practice Only: 3 -> 2 -> 1 -> GO!)
        ========================================================= */
 
-    function startCountdownSequence() {
+    function startCountdownSequence(raceConfig) {
         navigateTo('countdown');
 
-        const vehicle = getVehicleById(state.setup.vehicleId);
-        const content = getContentTypeById(state.setup.contentType);
+        const vehicle = getVehicleById(raceConfig.vehicleId);
+        const content = getContentTypeById(raceConfig.contentType);
+        const diff = getDifficultyById(raceConfig.difficulty);
 
         dom.countdownMeta.innerHTML = `
             <span class="meta-pill">Racer: ${escapeHtml(state.setup.playerName)}</span>
             <span class="meta-pill">${escapeHtml(vehicle.name)}</span>
-            <span class="meta-pill">${escapeHtml(content.label)} • ${state.setup.duration}s</span>
+            <span class="meta-pill">${raceConfig.isDailyChallenge ? 'Daily Challenge • ' : ''}${escapeHtml(content.label)} (${escapeHtml(diff.label)}) • ${raceConfig.duration}s</span>
         `;
 
-        drawCountdownPreview(dom.countdownCanvas, vehicle.id);
+        drawCountdownPreview(dom.countdownCanvas, vehicle.id, raceConfig.vehicleColor);
 
         const steps = [
             { text: '3', delay: 0, sound: 3, lightIndex: 0, lightClass: 'lit-red', isGo: false },
@@ -613,14 +881,14 @@
 
         const launchTimer = setTimeout(() => {
             if (state.currentView === 'countdown') {
-                beginTypingRace();
+                beginTypingRace(raceConfig);
             }
         }, 3200);
         state.countdownTimers.push(launchTimer);
     }
 
     /* =========================================================
-       Live Typing Race Engine
+       Live Typing Race Engine (Timed & Free Practice)
        ========================================================= */
 
     function createRaceId() {
@@ -630,42 +898,7 @@
         return 'race-' + Date.now() + '-' + Math.random().toString(16).slice(2);
     }
 
-    function beginTypingRace() {
-        navigateTo('race');
-
-        const vehicle = getVehicleById(state.setup.vehicleId);
-        const content = getContentTypeById(state.setup.contentType);
-        const passage = pickPassage(state.setup.contentType, state.race.previousPassage);
-        const currentStreak = state.activeProfile ? state.activeProfile.currentStreak : 0;
-
-        state.race = {
-            raceId: createRaceId(),
-            passage,
-            previousPassage: passage,
-            typedText: '',
-            started: false,
-            finished: false,
-            submitted: false,
-            startTimeMs: 0,
-            totalKeystrokes: 0,
-            correctKeystrokes: 0,
-            timerInterval: null,
-            charSpans: []
-        };
-
-        dom.dashPlayerName.textContent = state.setup.playerName;
-        dom.dashVehicleName.textContent = vehicle.shortName;
-        dom.dashContentType.textContent = content.label;
-        dom.dashTimeLeft.textContent = `${state.setup.duration}s`;
-        dom.dashTimerCard.classList.remove('urgent');
-        dom.dashLiveWpm.textContent = '0';
-        dom.dashLiveAccuracy.textContent = '100%';
-        dom.dashLiveStreak.textContent = `🔥 ${currentStreak}`;
-        dom.trackEnvBadge.textContent = vehicle.envLabel;
-        dom.trackProgressPct.textContent = '0%';
-        dom.racePromptHint.textContent = 'Start typing below to ignite the countdown clock!';
-        dom.raceCharCounter.textContent = `0 / ${passage.length} chars`;
-
+    function renderPassageIntoBox(passage) {
         dom.racePassageBox.innerHTML = '';
         const frag = document.createDocumentFragment();
         const spans = [];
@@ -677,14 +910,80 @@
             spans.push(span);
         }
         dom.racePassageBox.appendChild(frag);
-        state.race.charSpans = spans;
+        dom.racePassageBox.scrollTop = 0;
+        return spans;
+    }
+
+    function beginTypingRace(raceConfig) {
+        navigateTo('race');
+
+        const vehicle = getVehicleById(raceConfig.vehicleId);
+        const content = getContentTypeById(raceConfig.contentType);
+        const diff = getDifficultyById(raceConfig.difficulty);
+        const passage = raceConfig.passage || pickPassage(raceConfig.contentType, state.race.previousPassage, raceConfig.difficulty);
+        const currentStreak = state.activeProfile ? state.activeProfile.currentStreak : 0;
+        const isFree = raceConfig.mode === 'free';
+
+        state.race = {
+            raceId: createRaceId(),
+            isDailyChallenge: Boolean(raceConfig.isDailyChallenge),
+            dailyDate: raceConfig.dailyDate || '',
+            mode: raceConfig.mode,
+            difficulty: raceConfig.difficulty,
+            vehicleId: raceConfig.vehicleId,
+            vehicleColor: raceConfig.vehicleColor || 'default',
+            contentType: raceConfig.contentType,
+            duration: isFree ? 0 : raceConfig.duration,
+            passage,
+            initialPassage: passage,
+            previousPassage: passage,
+            typedText: '',
+            lapNumber: 1,
+            completedLapsCorrect: 0,
+            completedLapsChars: 0,
+            started: false,
+            finished: false,
+            submitted: false,
+            startTimeMs: 0,
+            totalKeystrokes: 0,
+            correctKeystrokes: 0,
+            lastFrameTimeMs: -1,
+            replayFrames: [],
+            timerInterval: null,
+            charSpans: []
+        };
+
+        dom.dashPlayerName.textContent = state.setup.playerName;
+        dom.dashVehicleName.textContent = vehicle.shortName;
+        dom.dashPracticeMode.textContent = isFree
+            ? `Free (${diff.label})`
+            : raceConfig.isDailyChallenge
+                ? `Daily (${raceConfig.duration}s)`
+                : `Timed ${raceConfig.duration}s`;
+
+        dom.dashTimerLabel.textContent = isFree ? 'ELAPSED TIME' : 'TIME LEFT';
+        dom.dashTimeLeft.textContent = isFree ? '00:00' : `${raceConfig.duration}s`;
+        dom.dashTimerCard.classList.remove('urgent');
+        dom.dashLiveWpm.textContent = '0';
+        dom.dashLiveAccuracy.textContent = '100%';
+        dom.dashLiveStreak.textContent = `🔥 ${currentStreak}`;
+        dom.trackEnvBadge.textContent = vehicle.envLabel;
+        dom.trackLapBadge.classList.toggle('hidden', !isFree);
+        dom.trackLapBadge.textContent = 'LAP 1';
+        dom.trackProgressPct.textContent = '0%';
+
+        dom.racePromptHint.textContent = isFree
+            ? 'Free Practice: No time limit — start typing and click SUBMIT RACE whenever you wish!'
+            : 'Start typing below to ignite the countdown clock!';
+        dom.raceCharCounter.textContent = `0 / ${passage.length} chars`;
+
+        state.race.charSpans = renderPassageIntoBox(passage);
 
         dom.raceInput.value = '';
         dom.raceInput.disabled = false;
         dom.btnSubmitRace.disabled = false;
-        dom.racePassageBox.scrollTop = 0;
 
-        state.renderers.race = createRaceTrackRenderer(dom.raceTrackCanvas, vehicle.id);
+        state.renderers.race = createRaceTrackRenderer(dom.raceTrackCanvas, vehicle.id, state.race.vehicleColor);
         state.renderers.race.updateState(0, 0);
 
         requestAnimationFrame(() => dom.raceInput.focus());
@@ -694,23 +993,27 @@
         const r = state.race;
         const target = r.passage;
         const typed = r.typedText;
+        const isFree = r.mode === 'free';
 
-        let correctCurrent = 0;
+        let currentCorrect = 0;
         const limit = Math.min(typed.length, target.length);
         for (let i = 0; i < limit; i++) {
             if (typed[i] === target[i]) {
-                correctCurrent++;
+                currentCorrect++;
             }
         }
 
-        const elapsedMs = r.started ? Math.max(0, Date.now() - r.startTimeMs) : 0;
-        const maxDurationMs = state.setup.duration * 1000;
-        const clampedElapsedMs = Math.min(elapsedMs, maxDurationMs);
+        const totalCorrectChars = r.completedLapsCorrect + currentCorrect;
+        const totalTypedChars = r.completedLapsChars + typed.length;
+
+        const rawElapsedMs = r.started ? Math.max(0, Date.now() - r.startTimeMs) : 0;
+        const maxDurationMs = r.duration * 1000;
+        const elapsedMs = isFree ? rawElapsedMs : Math.min(rawElapsedMs, maxDurationMs);
 
         let wpm = 0;
-        if (r.started && correctCurrent > 0) {
-            const minutes = Math.max(clampedElapsedMs, 1000) / 60000;
-            wpm = Math.round((correctCurrent / 5) / minutes);
+        if (r.started && totalCorrectChars > 0) {
+            const minutes = Math.max(elapsedMs, 1000) / 60000;
+            wpm = Math.round((totalCorrectChars / 5) / minutes);
         }
 
         let accuracy = r.started ? 0 : 100;
@@ -720,25 +1023,54 @@
             accuracy = 0;
         }
 
-        const remainingSec = r.started
-            ? Math.max(0, Math.ceil((maxDurationMs - clampedElapsedMs) / 1000))
-            : state.setup.duration;
+        const remainingSec = isFree
+            ? 0
+            : r.started
+                ? Math.max(0, Math.ceil((maxDurationMs - elapsedMs) / 1000))
+                : r.duration;
 
+        const elapsedSec = r.started ? Math.floor(elapsedMs / 1000) : 0;
         const actualTimeTaken = r.started
-            ? Math.min(state.setup.duration, Math.max(1, Math.round(clampedElapsedMs / 1000)))
+            ? isFree
+                ? Math.max(1, Math.round(elapsedMs / 1000))
+                : Math.min(r.duration, Math.max(1, Math.round(elapsedMs / 1000)))
             : 0;
 
         const progress = target.length > 0 ? Math.min(1, typed.length / target.length) : 0;
+        const totalErrors = Math.max(0, r.totalKeystrokes - r.correctKeystrokes);
 
         return {
-            correctCurrent,
+            currentCorrect,
+            totalCorrectChars,
+            totalTypedChars,
+            totalErrors,
             wpm,
             accuracy,
             remainingSec,
+            elapsedSec,
             actualTimeTaken,
             progress,
-            elapsedMs: clampedElapsedMs
+            elapsedMs
         };
+    }
+
+    function recordReplayFrame(metrics, force = false) {
+        const r = state.race;
+        if (!r.started) return;
+        const nowRel = Math.round(metrics.elapsedMs);
+        if (!force && r.lastFrameTimeMs >= 0 && nowRel - r.lastFrameTimeMs < 140) {
+            return;
+        }
+        if (r.replayFrames.length >= 340 && !force) {
+            return;
+        }
+        r.lastFrameTimeMs = nowRel;
+        r.replayFrames.push({
+            t: nowRel,
+            p: Number(metrics.progress.toFixed(3)),
+            w: metrics.wpm,
+            l: r.lapNumber === 1 ? r.typedText.length : r.initialPassage.length
+        });
     }
 
     function updatePassageHighlights() {
@@ -770,9 +1102,16 @@
 
     function updateRaceUi() {
         const metrics = computeLiveMetrics();
+        const isFree = state.race.mode === 'free';
 
-        dom.dashTimeLeft.textContent = `${metrics.remainingSec}s`;
-        dom.dashTimerCard.classList.toggle('urgent', state.race.started && metrics.remainingSec <= 10);
+        if (isFree) {
+            dom.dashTimeLeft.textContent = formatClockMMSS(metrics.elapsedSec);
+            dom.dashTimerCard.classList.remove('urgent');
+        } else {
+            dom.dashTimeLeft.textContent = `${metrics.remainingSec}s`;
+            dom.dashTimerCard.classList.toggle('urgent', state.race.started && metrics.remainingSec <= 10);
+        }
+
         dom.dashLiveWpm.textContent = String(metrics.wpm);
         dom.dashLiveAccuracy.textContent = `${metrics.accuracy}%`;
 
@@ -792,16 +1131,41 @@
         if (state.race.started) return;
         state.race.started = true;
         state.race.startTimeMs = Date.now();
-        dom.racePromptHint.textContent = 'Clock running — keep your fingers moving!';
+        dom.racePromptHint.textContent = state.race.mode === 'free'
+            ? 'Free Practice elapsed clock running — click SUBMIT RACE whenever you finish!'
+            : 'Clock running — keep your fingers moving!';
         AudioFX.startEngine();
 
         state.race.timerInterval = setInterval(() => {
             if (state.race.finished) return;
             const metrics = updateRaceUi();
-            if (metrics.remainingSec <= 0) {
+            recordReplayFrame(metrics, false);
+            // ONLY Timed Practice ends automatically on timeout
+            if (state.race.mode === 'timed' && metrics.remainingSec <= 0) {
                 finishRace(true);
             }
         }, 200);
+    }
+
+    function advanceFreePracticeLap() {
+        const r = state.race;
+        let currentCorrect = 0;
+        for (let i = 0; i < r.passage.length; i++) {
+            if (r.typedText[i] === r.passage[i]) currentCorrect++;
+        }
+        r.completedLapsCorrect += currentCorrect;
+        r.completedLapsChars += r.passage.length;
+        r.lapNumber += 1;
+
+        const nextPassage = pickPassage(r.contentType, r.passage, r.difficulty);
+        r.passage = nextPassage;
+        r.previousPassage = nextPassage;
+        r.typedText = '';
+
+        dom.trackLapBadge.textContent = `LAP ${r.lapNumber}`;
+        dom.raceInput.value = '';
+        r.charSpans = renderPassageIntoBox(nextPassage);
+        updateRaceUi();
     }
 
     function handleRaceInput() {
@@ -853,10 +1217,16 @@
 
         state.race.typedText = raw;
         updatePassageHighlights();
-        updateRaceUi();
+        const metrics = updateRaceUi();
+        recordReplayFrame(metrics, false);
 
         if (raw.length >= state.race.passage.length) {
-            finishRace(false);
+            if (state.race.mode === 'free') {
+                // Free Practice never ends automatically: chain to next lap seamlessly
+                advanceFreePracticeLap();
+            } else {
+                finishRace(false);
+            }
         }
     }
 
@@ -876,82 +1246,84 @@
         dom.raceInput.disabled = true;
         dom.btnSubmitRace.disabled = true;
 
+        const r = state.race;
+        const isFree = r.mode === 'free';
         const finalMetrics = computeLiveMetrics();
-        const finalTimeTaken = isTimeout
-            ? state.setup.duration
-            : finalMetrics.actualTimeTaken;
+        recordReplayFrame(finalMetrics, true);
+
+        const finalTimeTaken = !r.started
+            ? 0
+            : isTimeout && !isFree
+                ? r.duration
+                : finalMetrics.actualTimeTaken;
 
         let finalWpm = 0;
-        if (state.race.started && finalMetrics.correctCurrent > 0) {
-            const exactSeconds = isTimeout
-                ? state.setup.duration
+        if (r.started && finalMetrics.totalCorrectChars > 0) {
+            const exactSeconds = isTimeout && !isFree
+                ? r.duration
                 : Math.max(1, finalMetrics.elapsedMs / 1000);
-            finalWpm = Math.round((finalMetrics.correctCurrent / 5) / (exactSeconds / 60));
+            finalWpm = Math.round((finalMetrics.totalCorrectChars / 5) / (exactSeconds / 60));
         }
 
-        const finalAccuracy = state.race.totalKeystrokes === 0
+        const finalAccuracy = r.totalKeystrokes === 0
             ? 0
-            : Math.round((state.race.correctKeystrokes / state.race.totalKeystrokes) * 1000) / 10;
+            : Math.round((r.correctKeystrokes / r.totalKeystrokes) * 1000) / 10;
 
         if (state.renderers.race) {
             state.renderers.race.updateState(
-                state.race.typedText.length >= state.race.passage.length ? 1 : finalMetrics.progress,
+                !isFree && r.typedText.length >= r.passage.length ? 1 : finalMetrics.progress,
                 finalWpm
             );
         }
 
         const payload = {
-            raceId: state.race.raceId,
+            raceId: r.raceId,
             playerName: state.setup.playerName,
-            vehicleId: state.setup.vehicleId,
-            contentType: state.setup.contentType,
-            duration: state.setup.duration,
+            mode: r.mode,
+            difficulty: r.difficulty,
+            vehicleId: r.vehicleId,
+            vehicleColor: r.vehicleColor,
+            contentType: r.contentType,
+            duration: r.duration,
             wpm: finalWpm,
             accuracy: finalAccuracy,
             timeTaken: finalTimeTaken,
-            typedChars: state.race.typedText.length
+            typedChars: finalMetrics.totalTypedChars,
+            correctChars: finalMetrics.totalCorrectChars,
+            errors: finalMetrics.totalErrors,
+            isDailyChallenge: r.isDailyChallenge,
+            dailyDate: r.dailyDate,
+            passage: r.initialPassage,
+            replayFrames: r.replayFrames
         };
 
         showResultsScreen(payload);
     }
 
     /* =========================================================
-       Results Page & Achievement Celebration
+       Results Page
        ========================================================= */
 
-    function pickMotivation({ wpm, accuracy, isNewPb, streakExtended }) {
-        if (isNewPb && wpm > 0) {
-            return 'New Personal Best!';
-        }
-        if (accuracy >= 100 && wpm > 0) {
-            return 'Accuracy Champion!';
-        }
-        if (streakExtended) {
-            return 'Streak Extended!';
-        }
-        if (wpm >= 70 && accuracy >= 90) {
-            return 'Amazing Speed!';
-        }
+    function pickMotivation({ wpm, accuracy, isNewPb, streakExtended, dailyCompleted }) {
+        if (dailyCompleted) return 'Daily Challenge Conquered!';
+        if (isNewPb && wpm > 0) return 'New Personal Best!';
+        if (accuracy >= 100 && wpm > 0) return 'Accuracy Champion!';
+        if (streakExtended) return 'Streak Extended!';
+        if (wpm >= 70 && accuracy >= 90) return 'Amazing Speed!';
         return "You're a Rising Champion!";
     }
 
-    function animateCounter(el, target, suffix, decimals = 0) {
-        const duration = 700;
+    function animateCounter(el, target, formatter) {
+        const duration = 680;
         const start = performance.now();
-
         function step(now) {
             const t = Math.min(1, (now - start) / duration);
             const eased = 1 - Math.pow(1 - t, 3);
-            const value = target * eased;
-            el.textContent = decimals > 0
-                ? `${value.toFixed(decimals)}${suffix}`
-                : `${Math.round(value)}${suffix}`;
+            el.textContent = formatter(target * eased);
             if (t < 1) {
                 requestAnimationFrame(step);
             } else {
-                el.textContent = decimals > 0
-                    ? `${target.toFixed(decimals)}${suffix}`
-                    : `${Math.round(target)}${suffix}`;
+                el.textContent = formatter(target);
             }
         }
         requestAnimationFrame(step);
@@ -962,13 +1334,28 @@
         AudioFX.playRaceComplete();
 
         const vehicle = getVehicleById(resultPayload.vehicleId);
-        dom.resultsPlayerLabel.textContent = `Racer: ${resultPayload.playerName}`;
-        dom.resultsVehicleBanner.textContent = `${vehicle.name.toUpperCase()} • ${vehicle.envTag.toUpperCase()}`;
-        state.renderers.results = createResultsFinishRenderer(dom.resultsFinishCanvas, vehicle.id);
+        const colorInfo = getVehicleColors(vehicle.id, resultPayload.vehicleColor);
 
-        animateCounter(dom.resultWpm, resultPayload.wpm, '', 0);
-        animateCounter(dom.resultAccuracy, resultPayload.accuracy, '%', 1);
-        animateCounter(dom.resultTime, resultPayload.timeTaken, 's', 0);
+        dom.resultsModeKicker.textContent = resultPayload.isDailyChallenge
+            ? 'DAILY CHALLENGE COMPLETE'
+            : resultPayload.mode === 'free'
+                ? 'FREE PRACTICE COMPLETE'
+                : `TIMED PRACTICE (${resultPayload.duration}s)`;
+        dom.resultsPlayerLabel.textContent = `Racer: ${resultPayload.playerName}`;
+        dom.resultsVehicleBanner.textContent = `${vehicle.name.toUpperCase()} • ${colorInfo.label.toUpperCase()}`;
+
+        state.renderers.results = createResultsFinishRenderer(
+            dom.resultsFinishCanvas,
+            vehicle.id,
+            resultPayload.vehicleColor
+        );
+
+        animateCounter(dom.resultWpm, resultPayload.wpm, (v) => String(Math.round(v)));
+        animateCounter(dom.resultAccuracy, resultPayload.accuracy, (v) => `${v.toFixed(1)}%`);
+        animateCounter(dom.resultTime, resultPayload.timeTaken, (v) => formatMinutesSeconds(v));
+
+        dom.resultCorrectChars.textContent = `✓ Correct Characters: ${resultPayload.correctChars}`;
+        dom.resultErrorChars.textContent = `✕ Errors: ${resultPayload.errors}`;
 
         dom.resultsPbBadge.classList.add('hidden');
         dom.resultsAchievementsBox.classList.add('hidden');
@@ -977,7 +1364,8 @@
             wpm: resultPayload.wpm,
             accuracy: resultPayload.accuracy,
             isNewPb: false,
-            streakExtended: resultPayload.accuracy >= 90
+            streakExtended: resultPayload.accuracy >= 90 && resultPayload.typedChars > 0,
+            dailyCompleted: false
         });
         dom.resultsSaveStatus.textContent = 'Saving race telemetry, streak, and profile...';
 
@@ -1000,26 +1388,32 @@
             const isPb = Boolean(response.isNewPersonalBest && resultPayload.wpm > 0);
             if (isPb) {
                 dom.resultsPbBadge.classList.remove('hidden');
+                dom.resultsPbBadge.textContent = `⚡ New Personal Best: ${resultPayload.wpm} WPM!`;
             }
 
             dom.resultsMotivation.textContent = pickMotivation({
                 wpm: resultPayload.wpm,
                 accuracy: resultPayload.accuracy,
                 isNewPb: isPb,
-                streakExtended: Boolean(response.streakExtended)
+                streakExtended: Boolean(response.streakExtended),
+                dailyCompleted: Boolean(response.dailyChallengeCompleted)
             });
 
-            const unlocks = Array.isArray(response.newlyUnlockedAchievements)
-                ? response.newlyUnlockedAchievements
-                : [];
-            if (unlocks.length > 0) {
+            const achUnlocks = Array.isArray(response.newlyUnlockedAchievements) ? response.newlyUnlockedAchievements : [];
+            const trophyUnlocks = Array.isArray(response.newlyUnlockedTrophies) ? response.newlyUnlockedTrophies : [];
+            const allUnlocks = [
+                ...achUnlocks.map((a) => `${a.icon} ${a.title}`),
+                ...trophyUnlocks.map((t) => `🏆 ${t.title}`)
+            ];
+
+            if (allUnlocks.length > 0) {
                 dom.resultsAchievementsBox.classList.remove('hidden');
-                dom.resultsUnlocksList.innerHTML = unlocks
-                    .map((a) => `<span class="unlock-pill">${a.icon} ${escapeHtml(a.title)}</span>`)
+                dom.resultsUnlocksList.innerHTML = allUnlocks
+                    .map((label) => `<span class="unlock-pill">${escapeHtml(label)}</span>`)
                     .join('');
                 AudioFX.playAchievementUnlock();
                 launchConfetti(dom.confettiCanvas);
-            } else if (isPb) {
+            } else if (isPb || response.dailyChallengeCompleted) {
                 launchConfetti(dom.confettiCanvas);
             }
 
@@ -1031,7 +1425,7 @@
     }
 
     /* =========================================================
-       Player Profile & Achievements Page
+       Player Profile, Trophies, Achievements, History & Reset
        ========================================================= */
 
     async function openProfilePage(requestedName) {
@@ -1053,9 +1447,10 @@
         dom.profileSearchInput.value = targetName;
 
         if (!targetName) {
+            state.currentProfileName = '';
             dom.profileEmptyTitle.textContent = 'No Racer Profiles Yet';
             dom.profileEmptyDesc.textContent =
-                'Complete your first timed typing race to build your racer profile, track streaks, and unlock badges.';
+                'Complete your first race to build your racer profile, unlock trophies, and watch replays.';
             dom.profileEmptyState.classList.remove('hidden');
             return;
         }
@@ -1093,25 +1488,27 @@
     async function loadAndRenderProfile(playerName) {
         const clean = String(playerName || '').trim();
         if (!clean) {
+            state.currentProfileName = '';
             dom.profileContent.classList.add('hidden');
             dom.profileEmptyTitle.textContent = 'Enter a Racer Name';
-            dom.profileEmptyDesc.textContent = 'Type a racer name above to view their streak stats, progress chart, and achievements.';
+            dom.profileEmptyDesc.textContent = 'Type a racer name above to view streaks, trophies, and replays.';
             dom.profileEmptyState.classList.remove('hidden');
             return;
         }
 
         try {
             const data = await Api.fetchProfile(clean);
-            if (!data.exists || !data.profile) {
+            if (!data.exists || !data.profile || data.profile.totalRaces === 0) {
+                state.currentProfileName = '';
                 dom.profileContent.classList.add('hidden');
-                dom.profileEmptyTitle.textContent = `No Races Found for "${clean}"`;
-                dom.profileEmptyDesc.textContent =
-                    'This racer has not completed a timed race yet. Start racing to unlock their profile and streak history!';
+                dom.profileEmptyTitle.textContent = `No Completed Races Found for "${clean}"`;
+                dom.profileEmptyDesc.textContent = 'Complete a Timed or Free Practice race to unlock this profile!';
                 dom.profileEmptyState.classList.remove('hidden');
                 return;
             }
 
             const p = data.profile;
+            state.currentProfileName = p.playerName;
             dom.profileEmptyState.classList.add('hidden');
             dom.profileContent.classList.remove('hidden');
 
@@ -1127,6 +1524,29 @@
 
             drawProfileProgressChart(dom.profileProgressCanvas, p.history);
 
+            // Trophy Collection
+            const trophies = Array.isArray(p.trophies) ? p.trophies : [];
+            dom.profTrophyCount.textContent = `${p.totalTrophies || 0} / ${trophies.length} Trophies`;
+            dom.profileTrophiesGrid.innerHTML = trophies
+                .map((tr) => {
+                    const statusText = tr.unlocked
+                        ? `EARNED • ${formatShortDate(tr.unlockedAt)}`
+                        : `LOCKED • ${tr.requirement}`;
+                    const tierClass = tr.unlocked ? `unlocked trophy-tier-${tr.tier}` : 'locked';
+                    return `
+                        <div class="achievement-card ${tierClass}">
+                            <div class="ach-icon" aria-hidden="true">${getTrophySvg(tr.tier, tr.unlocked)}</div>
+                            <div class="ach-body">
+                                <span class="ach-title">${escapeHtml(tr.title)}</span>
+                                <p class="ach-desc">${escapeHtml(tr.description)}</p>
+                                <span class="ach-status">${escapeHtml(statusText)}</span>
+                            </div>
+                        </div>
+                    `;
+                })
+                .join('');
+
+            // Achievements
             dom.profileAchievementsGrid.innerHTML = p.achievements
                 .map((badge) => {
                     const statusText = badge.unlocked
@@ -1145,33 +1565,50 @@
                 })
                 .join('');
 
+            // Race History + Replay Buttons
             dom.profileHistoryTbody.innerHTML = p.history
                 .map((race, idx) => {
                     const vehicle = getVehicleById(race.vehicleId);
-                    const content = getContentTypeById(race.contentType);
                     const raceNum = p.history.length - idx;
+                    const modeLabel = race.mode === 'free'
+                        ? `Free (${getDifficultyById(race.difficulty || 'medium').label})`
+                        : `Timed ${race.duration}s`;
+                    const hasReplay = Array.isArray(race.replayFrames) && race.replayFrames.length > 0 && race.passage;
+                    const replayCell = hasReplay
+                        ? `<button type="button" class="btn btn-secondary btn-sm btn-replay-row" data-history-idx="${idx}">▶ Replay</button>`
+                        : `<span class="text-muted">—</span>`;
+
                     return `
                         <tr>
                             <td class="mono">#${raceNum}</td>
                             <td>
                                 <span class="lb-vehicle-cell">
-                                    ${getVehicleSvg(vehicle.id, 'mini')}
+                                    ${getVehicleSvg(vehicle.id, 'mini', race.vehicleColor || 'default')}
                                     <span>${escapeHtml(vehicle.shortName)}</span>
                                 </span>
                             </td>
-                            <td>${escapeHtml(content.label)} (${race.duration}s)</td>
+                            <td>${escapeHtml(modeLabel)}</td>
                             <td class="lb-wpm">${race.wpm} WPM</td>
                             <td class="mono">${Number(race.accuracy).toFixed(1)}%</td>
-                            <td class="mono">${race.timeTaken}s</td>
+                            <td class="mono">${formatMinutesSeconds(race.timeTaken)}</td>
                             <td>
                                 <span class="streak-chip-cell">
                                     ${race.qualifying ? '🔥' : '↺'} ${race.streakAfter}
                                 </span>
                             </td>
+                            <td>${replayCell}</td>
                         </tr>
                     `;
                 })
                 .join('');
+
+            dom.profileHistoryTbody.querySelectorAll('.btn-replay-row').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.getAttribute('data-history-idx'));
+                    const race = p.history[idx];
+                    if (race) openReplayModal(p.playerName, race);
+                });
+            });
         } catch (err) {
             dom.profileContent.classList.add('hidden');
             dom.profileEmptyTitle.textContent = 'Profile Unavailable';
@@ -1188,7 +1625,105 @@
     }
 
     /* =========================================================
-       Leaderboard Page (7 Columns incl. Streak)
+       Race Replay Engine
+       ========================================================= */
+
+    function openReplayModal(playerName, raceData) {
+        closeReplayModal();
+        const vehicle = getVehicleById(raceData.vehicleId);
+
+        dom.replayMetaRow.innerHTML = `
+            <span class="meta-pill">Racer: ${escapeHtml(playerName)}</span>
+            <span class="meta-pill">${escapeHtml(vehicle.name)}</span>
+            <span class="meta-pill">${raceData.wpm} WPM • ${Number(raceData.accuracy).toFixed(1)}% • ${formatMinutesSeconds(raceData.timeTaken)}</span>
+        `;
+
+        state.replay = {
+            active: true,
+            playing: true,
+            speed: 1,
+            rafId: 0,
+            raceData,
+            simTimeMs: 0,
+            lastTickMs: performance.now(),
+            renderer: createRaceTrackRenderer(dom.replayCanvas, vehicle.id, raceData.vehicleColor || 'default')
+        };
+
+        dom.btnReplayToggle.textContent = 'Pause';
+        dom.btnReplaySpeed.textContent = 'Speed: 1x';
+        dom.replayModal.classList.remove('hidden');
+
+        renderReplayFrame(0);
+        state.replay.rafId = requestAnimationFrame(stepReplay);
+    }
+
+    function renderReplayFrame(simMs) {
+        const data = state.replay.raceData;
+        if (!data || !data.replayFrames || data.replayFrames.length === 0) return;
+
+        const frames = data.replayFrames;
+        const maxT = Math.max(1000, frames[frames.length - 1].t || (data.timeTaken * 1000));
+        const clampedMs = Math.min(simMs, maxT);
+
+        let active = frames[0];
+        for (let i = 0; i < frames.length; i++) {
+            if (frames[i].t <= clampedMs) {
+                active = frames[i];
+            } else {
+                break;
+            }
+        }
+
+        if (state.replay.renderer) {
+            state.replay.renderer.updateState(active.p, active.w);
+        }
+
+        const passage = data.passage || '';
+        const typedLen = Math.min(passage.length, active.l || Math.round(active.p * passage.length));
+        const typedPart = escapeHtml(passage.slice(0, typedLen));
+        const remainingPart = escapeHtml(passage.slice(typedLen));
+        dom.replayPassagePreview.innerHTML = `<span class="passage-char char-correct">${typedPart}</span><span class="passage-char char-pending">${remainingPart}</span>`;
+
+        dom.replayTimeReadout.textContent = `${formatMinutesSeconds(clampedMs / 1000)} / ${formatMinutesSeconds(maxT / 1000)} • ${active.w} WPM`;
+    }
+
+    function stepReplay(now) {
+        if (!state.replay.active) return;
+        const dtMs = Math.min(100, now - state.replay.lastTickMs);
+        state.replay.lastTickMs = now;
+
+        const frames = state.replay.raceData.replayFrames;
+        const maxT = Math.max(1000, frames[frames.length - 1].t || (state.replay.raceData.timeTaken * 1000));
+
+        if (state.replay.playing) {
+            state.replay.simTimeMs += dtMs * state.replay.speed;
+            if (state.replay.simTimeMs >= maxT) {
+                state.replay.simTimeMs = maxT;
+                state.replay.playing = false;
+                dom.btnReplayToggle.textContent = 'Play';
+            }
+            renderReplayFrame(state.replay.simTimeMs);
+        }
+
+        state.replay.rafId = requestAnimationFrame(stepReplay);
+    }
+
+    function closeReplayModal() {
+        if (state.replay.rafId) {
+            cancelAnimationFrame(state.replay.rafId);
+            state.replay.rafId = 0;
+        }
+        if (state.replay.renderer) {
+            state.replay.renderer.destroy();
+            state.replay.renderer = null;
+        }
+        state.replay.active = false;
+        state.replay.playing = false;
+        dom.replayModal.classList.add('hidden');
+    }
+
+    /* =========================================================
+       Leaderboard Page & CSV Export
        ========================================================= */
 
     async function loadAndRenderLeaderboard() {
@@ -1204,9 +1739,11 @@
 
             if (!entries || entries.length === 0) {
                 dom.leaderboardEmpty.classList.remove('hidden');
+                dom.btnExportCsv.disabled = true;
                 return;
             }
 
+            dom.btnExportCsv.disabled = false;
             dom.leaderboardTableWrap.classList.remove('hidden');
             dom.leaderboardTbody.innerHTML = entries
                 .map((entry, idx) => {
@@ -1227,13 +1764,13 @@
                             <td>${escapeHtml(entry.playerName)}</td>
                             <td>
                                 <span class="lb-vehicle-cell">
-                                    ${getVehicleSvg(vehicle.id, 'mini')}
+                                    ${getVehicleSvg(vehicle.id, 'mini', entry.vehicleColor || 'default')}
                                     <span>${escapeHtml(vehicle.name)}</span>
                                 </span>
                             </td>
                             <td class="lb-wpm">${entry.wpm} WPM</td>
                             <td class="mono">${Number(entry.accuracy).toFixed(1)}%</td>
-                            <td class="mono">${entry.timeTaken}s</td>
+                            <td class="mono">${formatMinutesSeconds(entry.timeTaken)}</td>
                             <td>
                                 <span class="streak-chip-cell">🔥 ${streakVal}</span>
                             </td>
@@ -1248,25 +1785,17 @@
         }
     }
 
-    /* =========================================================
-       Event Wiring & Bootstrapping
-       ========================================================= */
-
-    function escapeHtml(str) {
-        return String(str || '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+    function handleExportCsv() {
+        window.location.href = '/api/leaderboard/csv';
     }
+
+    /* =========================================================
+       Event Wiring & Modals
+       ========================================================= */
 
     function bindEvents() {
         document.querySelectorAll('[data-nav]').forEach((el) => {
-            el.addEventListener('click', () => {
-                const target = el.getAttribute('data-nav');
-                navigateTo(target);
-            });
+            el.addEventListener('click', () => navigateTo(el.getAttribute('data-nav')));
         });
 
         dom.themeToggleBtn.addEventListener('click', () => {
@@ -1280,11 +1809,36 @@
         dom.soundToggleBtn.addEventListener('click', handleSoundToggle);
         dom.countdownMuteBtn.addEventListener('click', handleSoundToggle);
 
+        // Sound Settings Modal
+        dom.btnSoundSettings.addEventListener('click', () => {
+            refreshSoundUi();
+            dom.soundSettingsModal.classList.remove('hidden');
+        });
+        dom.btnCloseSoundModal.addEventListener('click', () => {
+            dom.soundSettingsModal.classList.add('hidden');
+        });
+        dom.soundSettingsModal.addEventListener('click', (e) => {
+            if (e.target === dom.soundSettingsModal) dom.soundSettingsModal.classList.add('hidden');
+        });
+
+        const bindSoundCheckbox = (checkbox, key) => {
+            checkbox.addEventListener('change', () => {
+                AudioFX.updateSettings({ [key]: checkbox.checked });
+                refreshSoundUi();
+            });
+        };
+        bindSoundCheckbox(dom.chkSoundMaster, 'master');
+        bindSoundCheckbox(dom.chkSoundCountdown, 'countdown');
+        bindSoundCheckbox(dom.chkSoundTyping, 'typing');
+        bindSoundCheckbox(dom.chkSoundEngine, 'engine');
+        bindSoundCheckbox(dom.chkSoundFinish, 'finish');
+
         // Welcome
         dom.btnStartRacing.addEventListener('click', () => navigateTo('setup'));
         dom.btnSeeLeaderboard.addEventListener('click', () => navigateTo('leaderboard'));
 
         // Setup
+        dom.btnPlayDaily.addEventListener('click', startDailyChallengeRace);
         dom.playerNameInput.addEventListener('input', () => {
             state.setup.playerName = dom.playerNameInput.value;
             if (state.setup.playerName.trim().toLowerCase() !== state.loggedInKey) {
@@ -1312,9 +1866,7 @@
         dom.raceInput.addEventListener('input', handleRaceInput);
         dom.raceInput.addEventListener('paste', (e) => e.preventDefault());
         dom.raceInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-            }
+            if (e.key === 'Enter') e.preventDefault();
         });
         dom.btnSubmitRace.addEventListener('click', () => finishRace(false));
 
@@ -1323,7 +1875,7 @@
         dom.btnResultsRaceAgain.addEventListener('click', () => navigateTo('setup'));
         dom.btnResultsHome.addEventListener('click', () => navigateTo('welcome'));
 
-        // Profile
+        // Profile & Reset Confirmation Modal
         dom.btnProfileLookup.addEventListener('click', () => {
             openProfilePage(dom.profileSearchInput.value.trim());
         });
@@ -1336,7 +1888,66 @@
         dom.btnProfileRace.addEventListener('click', () => navigateTo('setup'));
         dom.btnProfileEmptyRace.addEventListener('click', () => navigateTo('setup'));
 
-        // Leaderboard
+        dom.btnResetProfile.addEventListener('click', () => {
+            if (!state.currentProfileName) return;
+            dom.resetConfirmText.textContent =
+                `Are you sure you want to permanently reset all stats, streaks, trophies, achievements, and race history for "${state.currentProfileName}"?`;
+            dom.resetConfirmModal.classList.remove('hidden');
+        });
+        const closeResetModal = () => dom.resetConfirmModal.classList.add('hidden');
+        dom.btnCancelReset.addEventListener('click', closeResetModal);
+        dom.btnCancelResetX.addEventListener('click', closeResetModal);
+        dom.resetConfirmModal.addEventListener('click', (e) => {
+            if (e.target === dom.resetConfirmModal) closeResetModal();
+        });
+        dom.btnConfirmReset.addEventListener('click', async () => {
+            if (!state.currentProfileName) return;
+            const target = state.currentProfileName;
+            try {
+                await Api.resetProfile(target);
+                closeResetModal();
+                if (state.setup.playerName.trim().toLowerCase() === target.toLowerCase()) {
+                    state.loggedInKey = '';
+                    state.activeProfile = null;
+                }
+                await openProfilePage('');
+            } catch (err) {
+                closeResetModal();
+                alert(err.message || 'Unable to reset profile.');
+            }
+        });
+
+        // Replay Modal
+        dom.btnCloseReplay.addEventListener('click', closeReplayModal);
+        dom.replayModal.addEventListener('click', (e) => {
+            if (e.target === dom.replayModal) closeReplayModal();
+        });
+        dom.btnReplayToggle.addEventListener('click', () => {
+            if (!state.replay.active) return;
+            const frames = state.replay.raceData.replayFrames;
+            const maxT = Math.max(1000, frames[frames.length - 1].t || (state.replay.raceData.timeTaken * 1000));
+            if (state.replay.simTimeMs >= maxT) {
+                state.replay.simTimeMs = 0;
+            }
+            state.replay.playing = !state.replay.playing;
+            state.replay.lastTickMs = performance.now();
+            dom.btnReplayToggle.textContent = state.replay.playing ? 'Pause' : 'Play';
+        });
+        dom.btnReplayRestart.addEventListener('click', () => {
+            if (!state.replay.active) return;
+            state.replay.simTimeMs = 0;
+            state.replay.playing = true;
+            state.replay.lastTickMs = performance.now();
+            dom.btnReplayToggle.textContent = 'Pause';
+            renderReplayFrame(0);
+        });
+        dom.btnReplaySpeed.addEventListener('click', () => {
+            state.replay.speed = state.replay.speed === 1 ? 2 : 1;
+            dom.btnReplaySpeed.textContent = `Speed: ${state.replay.speed}x`;
+        });
+
+        // Leaderboard & CSV Export
+        dom.btnExportCsv.addEventListener('click', handleExportCsv);
         dom.btnLbRaceAgain.addEventListener('click', () => navigateTo('setup'));
         dom.btnLbHome.addEventListener('click', () => navigateTo('welcome'));
         dom.btnEmptyStart.addEventListener('click', () => navigateTo('setup'));

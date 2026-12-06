@@ -10,10 +10,21 @@
         return { entries: Array.isArray(data.entries) ? data.entries : [] };
     }
 
+    async function fetchDailyChallenge(playerName) {
+        const url = playerName
+            ? `/api/daily-challenge?playerName=${encodeURIComponent(playerName)}`
+            : '/api/daily-challenge';
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) {
+            throw new Error('Failed to load Daily Challenge.');
+        }
+        return res.json();
+    }
+
     async function fetchProfile(playerName) {
         const clean = String(playerName || '').trim();
         if (!clean) {
-            return { exists: false, profile: null, achievementsCatalog: [] };
+            return { exists: false, profile: null, achievementsCatalog: [], trophiesCatalog: [] };
         }
         const res = await fetch(`/api/profile?playerName=${encodeURIComponent(clean)}`, {
             cache: 'no-store'
@@ -22,6 +33,17 @@
             throw new Error('Failed to load profile.');
         }
         return res.json();
+    }
+
+    async function resetProfile(playerName) {
+        const res = await fetch(`/api/profile?playerName=${encodeURIComponent(playerName)}`, {
+            method: 'DELETE'
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.error || 'Failed to reset profile.');
+        }
+        return data;
     }
 
     async function fetchAllProfiles() {
@@ -60,7 +82,9 @@
 
     global.TypeStormApi = {
         fetchLeaderboard,
+        fetchDailyChallenge,
         fetchProfile,
+        resetProfile,
         fetchAllProfiles,
         loginRacer,
         submitRaceResult

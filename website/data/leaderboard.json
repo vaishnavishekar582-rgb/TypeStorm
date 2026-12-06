@@ -1,15 +1,15 @@
 [
   {
-    "id": "0b772030-f8c3-4b6d-a5ff-c56b7af7f922",
-    "raceId": "d15996e3-3c46-49bb-a3e6-e03f6f491c42",
-    "playerName": "vaishu",
-    "vehicleId": "supercar",
+    "id": "412eb5cb-c91a-46da-ab39-406da16545f3",
+    "raceId": "66760e4c-a8fb-49ed-ae13-e7f5e8f90766",
+    "playerName": "Skanda",
+    "vehicleId": "formula",
     "contentType": "sentence",
     "duration": 30,
-    "wpm": 36,
-    "accuracy": 92.9,
-    "timeTaken": 30,
-    "streak": 1,
-    "createdAt": "2026-12-06T12:22:28.370Z"
+    "wpm": 11,
+    "accuracy": 25,
+    "timeTaken": 15,
+    "streak": 0,
+    "createdAt": "2026-12-06T13:08:47.537Z"
   }
 ]

@@ -1,76 +1,100 @@
 (function (global) {
     'use strict';
 
-    function getVehicleSvg(vehicleId, size = 'card') {
+    function getPalette(vehicleId, colorId) {
+        if (global.TypeStormData && typeof global.TypeStormData.getVehicleColors === 'function') {
+            return global.TypeStormData.getVehicleColors(vehicleId, colorId);
+        }
+        return { body: '#1D4ED8', trim: '#00F0FF' };
+    }
+
+    function getVehicleSvg(vehicleId, size = 'card', colorId = 'default') {
         const w = size === 'mini' ? 28 : 170;
         const h = size === 'mini' ? 18 : 82;
+        const { body, trim } = getPalette(vehicleId, colorId);
 
         switch (vehicleId) {
             case 'supercar':
                 return `<svg viewBox="0 0 180 86" width="${w}" height="${h}" fill="none" aria-hidden="true">
-                    <ellipse cx="90" cy="72" rx="68" ry="7" fill="rgba(0,240,255,0.28)" />
-                    <path d="M18 55 L34 38 L72 24 L118 24 L148 39 L166 47 L164 59 L20 59 Z" fill="#1D4ED8" stroke="#00F0FF" stroke-width="2.2" />
-                    <path d="M62 28 L109 28 L126 40 L52 40 Z" fill="#060B1E" stroke="#38BDF8" stroke-width="1.5" />
-                    <path d="M14 42 L28 42 L24 50 L12 50 Z" fill="#00F0FF" />
+                    <ellipse cx="90" cy="72" rx="68" ry="7" fill="rgba(0,240,255,0.25)" />
+                    <path d="M18 55 L34 38 L72 24 L118 24 L148 39 L166 47 L164 59 L20 59 Z" fill="${body}" stroke="${trim}" stroke-width="2.2" />
+                    <path d="M62 28 L109 28 L126 40 L52 40 Z" fill="#060B1E" stroke="${trim}" stroke-width="1.5" />
+                    <path d="M14 42 L28 42 L24 50 L12 50 Z" fill="${trim}" />
                     <path d="M154 45 L166 48 L158 52 Z" fill="#FACC15" />
                     <rect x="20" y="48" width="12" height="4" rx="2" fill="#FF2A54" />
-                    <circle cx="52" cy="60" r="12" fill="#0B132B" stroke="#00F0FF" stroke-width="3" />
+                    <circle cx="52" cy="60" r="12" fill="#0B132B" stroke="${trim}" stroke-width="3" />
                     <circle cx="52" cy="60" r="4.5" fill="#FACC15" />
-                    <circle cx="132" cy="60" r="12" fill="#0B132B" stroke="#00F0FF" stroke-width="3" />
+                    <circle cx="132" cy="60" r="12" fill="#0B132B" stroke="${trim}" stroke-width="3" />
                     <circle cx="132" cy="60" r="4.5" fill="#FACC15" />
                 </svg>`;
             case 'speedboat':
                 return `<svg viewBox="0 0 180 86" width="${w}" height="${h}" fill="none" aria-hidden="true">
-                    <path d="M10 66 Q32 58 54 66 T98 66 T142 66 T174 64" stroke="#22D3EE" stroke-width="3" stroke-linecap="round" opacity="0.8" />
-                    <path d="M22 54 L140 54 L168 41 L122 36 L68 36 L34 44 Z" fill="#0284C7" stroke="#00F0FF" stroke-width="2.2" />
-                    <path d="M68 36 L98 25 L124 36 Z" fill="#060B1E" stroke="#22D3EE" stroke-width="1.6" />
+                    <path d="M10 66 Q32 58 54 66 T98 66 T142 66 T174 64" stroke="${trim}" stroke-width="3" stroke-linecap="round" opacity="0.8" />
+                    <path d="M22 54 L140 54 L168 41 L122 36 L68 36 L34 44 Z" fill="${body}" stroke="${trim}" stroke-width="2.2" />
+                    <path d="M68 36 L98 25 L124 36 Z" fill="#060B1E" stroke="${trim}" stroke-width="1.6" />
                     <path d="M40 46 L142 46" stroke="#FACC15" stroke-width="3" stroke-linecap="round" />
                     <path d="M12 52 L24 47 L22 57 Z" fill="#FF6B00" />
                 </svg>`;
             case 'motorcycle':
                 return `<svg viewBox="0 0 180 86" width="${w}" height="${h}" fill="none" aria-hidden="true">
-                    <ellipse cx="90" cy="72" rx="64" ry="6" fill="rgba(255,107,0,0.28)" />
-                    <circle cx="48" cy="57" r="15" fill="#0B132B" stroke="#FF6B00" stroke-width="3.5" />
-                    <circle cx="48" cy="57" r="6" fill="#A855F7" />
-                    <circle cx="132" cy="57" r="15" fill="#0B132B" stroke="#FF6B00" stroke-width="3.5" />
-                    <circle cx="132" cy="57" r="6" fill="#A855F7" />
-                    <path d="M46 56 L78 36 L114 33 L136 47 L110 56 L70 57 Z" fill="#8B5CF6" stroke="#00F0FF" stroke-width="2.2" />
-                    <path d="M106 27 L128 34 L122 41 L104 35 Z" fill="#FF6B00" />
-                    <circle cx="94" cy="24" r="7" fill="#F8FAFC" stroke="#00F0FF" stroke-width="2" />
+                    <ellipse cx="90" cy="72" rx="64" ry="6" fill="rgba(255,107,0,0.25)" />
+                    <circle cx="48" cy="57" r="15" fill="#0B132B" stroke="${trim}" stroke-width="3.5" />
+                    <circle cx="48" cy="57" r="6" fill="${body}" />
+                    <circle cx="132" cy="57" r="15" fill="#0B132B" stroke="${trim}" stroke-width="3.5" />
+                    <circle cx="132" cy="57" r="6" fill="${body}" />
+                    <path d="M46 56 L78 36 L114 33 L136 47 L110 56 L70 57 Z" fill="${body}" stroke="${trim}" stroke-width="2.2" />
+                    <path d="M106 27 L128 34 L122 41 L104 35 Z" fill="${trim}" />
+                    <circle cx="94" cy="24" r="7" fill="#F8FAFC" stroke="${trim}" stroke-width="2" />
                     <path d="M74 37 L92 28 L106 34" stroke="#FACC15" stroke-width="4" stroke-linecap="round" />
                 </svg>`;
             case 'formula':
                 return `<svg viewBox="0 0 180 86" width="${w}" height="${h}" fill="none" aria-hidden="true">
-                    <ellipse cx="90" cy="72" rx="70" ry="6.5" fill="rgba(255,42,84,0.28)" />
-                    <path d="M16 40 L26 40 L28 54 L16 54 Z" fill="#FACC15" />
-                    <path d="M24 52 L60 44 L86 35 L118 39 L164 49 L166 57 L24 57 Z" fill="#FF2A54" stroke="#FACC15" stroke-width="2" />
+                    <ellipse cx="90" cy="72" rx="70" ry="6.5" fill="rgba(255,42,84,0.25)" />
+                    <path d="M16 40 L26 40 L28 54 L16 54 Z" fill="${trim}" />
+                    <path d="M24 52 L60 44 L86 35 L118 39 L164 49 L166 57 L24 57 Z" fill="${body}" stroke="${trim}" stroke-width="2" />
                     <path d="M76 38 Q92 26 108 38" stroke="#00F0FF" stroke-width="3" fill="none" />
-                    <path d="M150 47 L170 49 L170 57 L150 57 Z" fill="#FACC15" />
-                    <circle cx="48" cy="58" r="13" fill="#0B132B" stroke="#FACC15" stroke-width="3" />
-                    <circle cx="48" cy="58" r="5" fill="#FF2A54" />
-                    <circle cx="136" cy="58" r="13" fill="#0B132B" stroke="#FACC15" stroke-width="3" />
-                    <circle cx="136" cy="58" r="5" fill="#FF2A54" />
+                    <path d="M150 47 L170 49 L170 57 L150 57 Z" fill="${trim}" />
+                    <circle cx="48" cy="58" r="13" fill="#0B132B" stroke="${trim}" stroke-width="3" />
+                    <circle cx="48" cy="58" r="5" fill="${body}" />
+                    <circle cx="136" cy="58" r="13" fill="#0B132B" stroke="${trim}" stroke-width="3" />
+                    <circle cx="136" cy="58" r="5" fill="${body}" />
                 </svg>`;
             case 'aircraft':
                 return `<svg viewBox="0 0 180 86" width="${w}" height="${h}" fill="none" aria-hidden="true">
-                    <path d="M18 46 L142 46 L166 41 L142 36 L44 36 L26 20 L14 20 L26 38 Z" fill="#0EA5E9" stroke="#00F0FF" stroke-width="2.2" />
+                    <path d="M18 46 L142 46 L166 41 L142 36 L44 36 L26 20 L14 20 L26 38 Z" fill="${body}" stroke="${trim}" stroke-width="2.2" />
                     <path d="M72 37 L106 37 L118 42 L68 42 Z" fill="#060B1E" stroke="#FACC15" stroke-width="1.5" />
-                    <path d="M78 44 L54 64 L76 64 L104 44 Z" fill="#2563EB" stroke="#38BDF8" stroke-width="2" />
+                    <path d="M78 44 L54 64 L76 64 L104 44 Z" fill="${body}" stroke="${trim}" stroke-width="2" />
                     <path d="M6 42 L22 38 L22 46 Z" fill="#FF6B00" />
                     <circle cx="11" cy="42" r="5" fill="#FACC15" opacity="0.85" />
                 </svg>`;
             case 'spaceship':
                 return `<svg viewBox="0 0 180 86" width="${w}" height="${h}" fill="none" aria-hidden="true">
-                    <path d="M22 44 L58 28 L128 32 L166 44 L128 56 L58 60 Z" fill="#6D28D9" stroke="#00F0FF" stroke-width="2.2" />
+                    <path d="M22 44 L58 28 L128 32 L166 44 L128 56 L58 60 Z" fill="${body}" stroke="${trim}" stroke-width="2.2" />
                     <path d="M74 36 L118 39 L132 44 L118 49 L74 52 Z" fill="#060B1E" stroke="#FACC15" stroke-width="1.6" />
-                    <path d="M46 31 L28 16 L66 28 Z" fill="#00F0FF" />
-                    <path d="M46 57 L28 72 L66 60 Z" fill="#00F0FF" />
+                    <path d="M46 31 L28 16 L66 28 Z" fill="${trim}" />
+                    <path d="M46 57 L28 72 L66 60 Z" fill="${trim}" />
                     <path d="M8 44 L26 36 L26 52 Z" fill="#FF6B00" />
-                    <circle cx="14" cy="44" r="6" fill="#00F0FF" opacity="0.7" />
+                    <circle cx="14" cy="44" r="6" fill="${trim}" opacity="0.7" />
                 </svg>`;
             default:
                 return '';
         }
+    }
+
+    function getTrophySvg(tier, unlocked) {
+        const fill = !unlocked
+            ? '#64748B'
+            : tier === 'gold'
+                ? '#FACC15'
+                : tier === 'silver'
+                    ? '#CBD5E1'
+                    : '#FB923C';
+        const stroke = !unlocked ? '#475569' : '#FFFFFF';
+        return `<svg viewBox="0 0 36 36" width="30" height="30" fill="none" aria-hidden="true">
+            <path d="M10 6h16v8a8 8 0 0 1-16 0V6z" fill="${fill}" stroke="${stroke}" stroke-width="1.6" />
+            <path d="M10 9H6a3 3 0 0 0 3 5h1M26 9h4a3 3 0 0 1-3 5h-1" stroke="${fill}" stroke-width="2" />
+            <path d="M18 22v5M12 29h12" stroke="${fill}" stroke-width="2.6" stroke-linecap="round" />
+        </svg>`;
     }
 
     function drawCheckeredLine(ctx, x, topY, bottomY, cols = 2, cellSize = 10) {
@@ -103,7 +127,9 @@
         }
     }
 
-    function drawCanvasVehicle(ctx, vehicleId, x, y, scale, time, speedFactor) {
+    function drawCanvasVehicle(ctx, vehicleId, x, y, scale, time, speedFactor, colorId = 'default') {
+        const { body, trim } = getPalette(vehicleId, colorId);
+
         ctx.save();
         ctx.translate(x, y);
         ctx.scale(scale, scale);
@@ -115,7 +141,7 @@
             const flameLen = 14 + speedFactor * 36 + Math.sin(time * 32) * 5;
             const grad = ctx.createLinearGradient(-22 - flameLen, 0, -18, 0);
             grad.addColorStop(0, 'rgba(0, 240, 255, 0)');
-            grad.addColorStop(0.55, vehicleId === 'spaceship' ? '#A855F7' : '#FF6B00');
+            grad.addColorStop(0.55, trim);
             grad.addColorStop(1, '#FACC15');
             ctx.fillStyle = grad;
             ctx.beginPath();
@@ -127,8 +153,8 @@
         }
 
         if (vehicleId === 'supercar') {
-            ctx.fillStyle = '#1D4ED8';
-            ctx.strokeStyle = '#00F0FF';
+            ctx.fillStyle = body;
+            ctx.strokeStyle = trim;
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(-36, 8);
@@ -157,7 +183,7 @@
                 ctx.beginPath();
                 ctx.arc(wx, 11, 7.5, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.strokeStyle = '#00F0FF';
+                ctx.strokeStyle = trim;
                 ctx.lineWidth = 2;
                 ctx.stroke();
                 ctx.fillStyle = '#FACC15';
@@ -165,17 +191,9 @@
                 ctx.arc(wx, 11, 2.5, 0, Math.PI * 2);
                 ctx.fill();
             });
-
-            ctx.fillStyle = 'rgba(0, 240, 255, 0.25)';
-            ctx.beginPath();
-            ctx.moveTo(41, 1);
-            ctx.lineTo(75, -8);
-            ctx.lineTo(75, 11);
-            ctx.closePath();
-            ctx.fill();
         } else if (vehicleId === 'speedboat') {
-            ctx.fillStyle = '#0284C7';
-            ctx.strokeStyle = '#22D3EE';
+            ctx.fillStyle = body;
+            ctx.strokeStyle = trim;
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(-36, 6);
@@ -208,12 +226,12 @@
                 ctx.beginPath();
                 ctx.arc(wx, 10, 9, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.strokeStyle = '#FF6B00';
+                ctx.strokeStyle = trim;
                 ctx.lineWidth = 2.5;
                 ctx.stroke();
             });
-            ctx.fillStyle = '#8B5CF6';
-            ctx.strokeStyle = '#00F0FF';
+            ctx.fillStyle = body;
+            ctx.strokeStyle = trim;
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(-24, 8);
@@ -228,14 +246,11 @@
             ctx.beginPath();
             ctx.arc(6, -15, 5.5, 0, Math.PI * 2);
             ctx.fill();
-            ctx.strokeStyle = '#00F0FF';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
         } else if (vehicleId === 'formula') {
-            ctx.fillStyle = '#FACC15';
+            ctx.fillStyle = trim;
             ctx.fillRect(-38, -11, 7, 15);
-            ctx.fillStyle = '#FF2A54';
-            ctx.strokeStyle = '#FACC15';
+            ctx.fillStyle = body;
+            ctx.strokeStyle = trim;
             ctx.lineWidth = 1.8;
             ctx.beginPath();
             ctx.moveTo(-32, 8);
@@ -247,20 +262,20 @@
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = '#FACC15';
+            ctx.fillStyle = trim;
             ctx.fillRect(35, 3, 12, 7);
             [-20, 22].forEach((wx) => {
                 ctx.fillStyle = '#0B132B';
                 ctx.beginPath();
                 ctx.arc(wx, 10, 8, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.strokeStyle = '#FACC15';
+                ctx.strokeStyle = trim;
                 ctx.lineWidth = 2.2;
                 ctx.stroke();
             });
         } else if (vehicleId === 'aircraft') {
-            ctx.fillStyle = '#0EA5E9';
-            ctx.strokeStyle = '#00F0FF';
+            ctx.fillStyle = body;
+            ctx.strokeStyle = trim;
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(-36, 4);
@@ -273,7 +288,7 @@
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = '#2563EB';
+            ctx.fillStyle = trim;
             ctx.beginPath();
             ctx.moveTo(-6, 5);
             ctx.lineTo(-18, 17);
@@ -286,8 +301,8 @@
             ctx.ellipse(12, -4, 11, 3.5, 0, Math.PI, Math.PI * 2);
             ctx.fill();
         } else if (vehicleId === 'spaceship') {
-            ctx.fillStyle = '#6D28D9';
-            ctx.strokeStyle = '#00F0FF';
+            ctx.fillStyle = body;
+            ctx.strokeStyle = trim;
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(-32, 0);
@@ -299,7 +314,7 @@
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = '#00F0FF';
+            ctx.fillStyle = trim;
             ctx.beginPath();
             ctx.moveTo(-18, -11);
             ctx.lineTo(-30, -21);
@@ -501,9 +516,9 @@
         const start = performance.now();
 
         const racers = [
-            { id: 'supercar', laneY: 54, baseSpeed: 0.22, phase: 0.1 },
-            { id: 'formula', laneY: 118, baseSpeed: 0.27, phase: 1.4 },
-            { id: 'spaceship', laneY: 184, baseSpeed: 0.31, phase: 2.3 }
+            { id: 'supercar', laneY: 54, baseSpeed: 0.22, phase: 0.1, color: 'cyan' },
+            { id: 'formula', laneY: 118, baseSpeed: 0.27, phase: 1.4, color: 'crimson' },
+            { id: 'spaceship', laneY: 184, baseSpeed: 0.31, phase: 2.3, color: 'purple' }
         ];
 
         function draw(now) {
@@ -534,7 +549,7 @@
             racers.forEach((r) => {
                 const cycle = (t * r.baseSpeed + r.phase) % 1.25;
                 const x = -40 + cycle * (w + 60);
-                drawCanvasVehicle(ctx, r.id, x, r.laneY, 0.92, t, 0.85);
+                drawCanvasVehicle(ctx, r.id, x, r.laneY, 0.92, t, 0.85, r.color);
             });
 
             rafId = requestAnimationFrame(draw);
@@ -548,17 +563,17 @@
         };
     }
 
-    function drawCountdownPreview(canvas, vehicleId) {
+    function drawCountdownPreview(canvas, vehicleId, colorId = 'default') {
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
         const w = canvas.width;
         const h = canvas.height;
         drawEnvironmentBackground(ctx, vehicleId, w, h, 0);
         drawCheckeredLine(ctx, 64, 14, h - 14, 2, 9);
-        drawCanvasVehicle(ctx, vehicleId, 128, h * 0.62, 1.08, performance.now() / 1000, 0.35);
+        drawCanvasVehicle(ctx, vehicleId, 128, h * 0.62, 1.08, performance.now() / 1000, 0.35, colorId);
     }
 
-    function createRaceTrackRenderer(canvas, vehicleId) {
+    function createRaceTrackRenderer(canvas, vehicleId, colorId = 'default') {
         const ctx = canvas.getContext('2d');
         let rafId = 0;
         let running = true;
@@ -625,13 +640,9 @@
             const vehicleX = startX + (finishX - startX) * visualProgress;
             const vehicleY = vehicleId === 'aircraft' || vehicleId === 'spaceship' ? h * 0.50 : h * 0.68;
 
+            const { trim } = getPalette(vehicleId, colorId);
             if (visualWpm > 4 && Math.random() < 0.45 + speedFactor * 0.5) {
-                const pColor = vehicleId === 'speedboat'
-                    ? '#7DD3FC'
-                    : vehicleId === 'spaceship'
-                        ? '#A855F7'
-                        : '#00F0FF';
-                spawnParticle(vehicleX, vehicleY, pColor, speedFactor);
+                spawnParticle(vehicleX, vehicleY, trim, speedFactor);
             }
 
             for (let i = particles.length - 1; i >= 0; i--) {
@@ -651,7 +662,7 @@
                 ctx.globalAlpha = 1;
             }
 
-            drawCanvasVehicle(ctx, vehicleId, vehicleX, vehicleY, 1.15, t, speedFactor);
+            drawCanvasVehicle(ctx, vehicleId, vehicleX, vehicleY, 1.15, t, speedFactor, colorId);
 
             ctx.fillStyle = 'rgba(6, 11, 30, 0.76)';
             ctx.strokeStyle = 'rgba(0, 240, 255, 0.45)';
@@ -678,7 +689,7 @@
         };
     }
 
-    function createResultsFinishRenderer(canvas, vehicleId) {
+    function createResultsFinishRenderer(canvas, vehicleId, colorId = 'default') {
         if (!canvas) return { destroy() {} };
         const ctx = canvas.getContext('2d');
         let rafId = 0;
@@ -708,7 +719,7 @@
             const vx = 70 + (w * 0.72 - 70) * eased;
             const vy = vehicleId === 'aircraft' || vehicleId === 'spaceship' ? h * 0.50 : h * 0.66;
 
-            drawCanvasVehicle(ctx, vehicleId, vx, vy, 1.2, elapsed, progress < 1 ? 1.1 : 0.35);
+            drawCanvasVehicle(ctx, vehicleId, vx, vy, 1.2, elapsed, progress < 1 ? 1.1 : 0.35, colorId);
 
             confetti.forEach((c) => {
                 c.y += c.vy * 0.016;
@@ -794,7 +805,6 @@
         const h = canvas.height;
         ctx.clearRect(0, 0, w, h);
 
-        // Show up to last 15 races chronologically (left -> right)
         const races = [...(history || [])].slice(0, 15).reverse();
 
         ctx.fillStyle = '#070c24';
@@ -807,7 +817,6 @@
         const chartW = w - padL - padR;
         const chartH = h - padT - padB;
 
-        // Horizontal grid lines
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
         ctx.lineWidth = 1;
         for (let i = 0; i <= 4; i++) {
@@ -829,7 +838,6 @@
 
         const maxWpm = Math.max(80, Math.ceil(Math.max(...races.map((r) => r.wpm)) / 20) * 20);
 
-        // Y-axis labels (WPM on left, % on right)
         ctx.fillStyle = '#94a3b8';
         ctx.font = '600 11px "JetBrains Mono", monospace';
         for (let i = 0; i <= 4; i++) {
@@ -846,7 +854,6 @@
         const getWpmY = (wpm) => padT + chartH - (Math.min(wpm, maxWpm) / maxWpm) * chartH;
         const getAccY = (acc) => padT + chartH - (Math.min(100, Math.max(0, acc)) / 100) * chartH;
 
-        // Area fill under WPM line
         if (races.length > 1) {
             const areaGrad = ctx.createLinearGradient(0, padT, 0, padT + chartH);
             areaGrad.addColorStop(0, 'rgba(0, 240, 255, 0.28)');
@@ -860,7 +867,6 @@
             ctx.fill();
         }
 
-        // Accuracy line (Purple)
         ctx.strokeStyle = '#A855F7';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
@@ -872,7 +878,6 @@
         });
         ctx.stroke();
 
-        // WPM line (Neon Cyan)
         ctx.strokeStyle = '#00F0FF';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -884,7 +889,6 @@
         });
         ctx.stroke();
 
-        // Data points & race numbers
         ctx.textAlign = 'center';
         races.forEach((r, idx) => {
             const x = getX(idx);
@@ -916,6 +920,7 @@
 
     global.TypeStormVisuals = {
         getVehicleSvg,
+        getTrophySvg,
         createHeroTrackRenderer,
         drawCountdownPreview,
         createRaceTrackRenderer,

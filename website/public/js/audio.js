@@ -1,22 +1,41 @@
 (function (global) {
     'use strict';
 
-    const STORAGE_KEY = 'typestorm_muted';
-    let audioCtx = null;
-    let muted = false;
+    const SETTINGS_KEY = 'typestorm_sound_settings';
+    const LEGACY_MUTE_KEY = 'typestorm_muted';
 
+    let audioCtx = null;
     let engineOsc = null;
     let engineFilter = null;
     let engineGain = null;
 
+    let settings = {
+        master: true,
+        countdown: true,
+        typing: true,
+        engine: true,
+        finish: true
+    };
+
     try {
-        muted = localStorage.getItem(STORAGE_KEY) === 'true';
-    } catch (e) {
-        muted = false;
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            settings = { ...settings, ...parsed };
+        } else if (localStorage.getItem(LEGACY_MUTE_KEY) === 'true') {
+            settings.master = false;
+        }
+    } catch (e) {}
+
+    function saveSettings() {
+        try {
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            localStorage.setItem(LEGACY_MUTE_KEY, String(!settings.master));
+        } catch (e) {}
     }
 
     function ensureContext() {
-        if (muted) return null;
+        if (!settings.master) return null;
         if (!audioCtx) {
             const Ctx = global.AudioContext || global.webkitAudioContext;
             if (!Ctx) return null;
@@ -51,6 +70,7 @@
     }
 
     function playCountdownTick(step) {
+        if (!settings.master || !settings.countdown) return;
         if (step === 'go') {
             playTone(784, 0.22, 'triangle', 0.14, 0);
             playTone(1046.5, 0.34, 'triangle', 0.14, 0.08);
@@ -60,6 +80,7 @@
     }
 
     function playKeystroke(isCorrect) {
+        if (!settings.master || !settings.typing) return;
         if (isCorrect) {
             playTone(680, 0.045, 'triangle', 0.032, 0);
         } else {
@@ -68,6 +89,7 @@
     }
 
     function playRaceComplete() {
+        if (!settings.master || !settings.finish) return;
         playTone(523.25, 0.16, 'triangle', 0.11, 0);
         playTone(659.25, 0.16, 'triangle', 0.11, 0.12);
         playTone(783.99, 0.18, 'triangle', 0.12, 0.24);
@@ -75,13 +97,14 @@
     }
 
     function playAchievementUnlock() {
+        if (!settings.master || !settings.finish) return;
         playTone(880, 0.14, 'sine', 0.10, 0.12);
         playTone(1174.66, 0.14, 'sine', 0.10, 0.24);
         playTone(1318.51, 0.28, 'triangle', 0.12, 0.36);
     }
 
     function startEngine() {
-        if (muted || engineOsc) return;
+        if (!settings.master || !settings.engine || engineOsc) return;
         const ctx = ensureContext();
         if (!ctx) return;
 
@@ -109,7 +132,7 @@
     }
 
     function updateEngineRpm(wpm) {
-        if (muted || !engineOsc || !audioCtx) return;
+        if (!settings.master || !settings.engine || !engineOsc || !audioCtx) return;
         const clamped = Math.max(0, Math.min(140, Number(wpm) || 0));
         const targetFreq = 68 + clamped * 1.15;
         const targetCutoff = 220 + clamped * 5.2;
@@ -133,22 +156,33 @@
     }
 
     function isMuted() {
-        return muted;
+        return !settings.master;
     }
 
     function setMuted(nextMuted) {
-        muted = Boolean(nextMuted);
-        if (muted) {
+        settings.master = !Boolean(nextMuted);
+        if (!settings.master) {
             stopEngine();
         }
-        try {
-            localStorage.setItem(STORAGE_KEY, String(muted));
-        } catch (e) {}
-        return muted;
+        saveSettings();
+        return !settings.master;
     }
 
     function toggleMute() {
-        return setMuted(!muted);
+        return setMuted(settings.master);
+    }
+
+    function getSettings() {
+        return { ...settings };
+    }
+
+    function updateSettings(partial) {
+        settings = { ...settings, ...partial };
+        if (!settings.master || !settings.engine) {
+            stopEngine();
+        }
+        saveSettings();
+        return { ...settings };
     }
 
     global.TypeStormAudio = {
@@ -161,6 +195,8 @@
         stopEngine,
         isMuted,
         setMuted,
-        toggleMute
+        toggleMute,
+        getSettings,
+        updateSettings
     };
 })(window);
