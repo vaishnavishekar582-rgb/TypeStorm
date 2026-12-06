@@ -1,0 +1,14 @@
+# Compiled Java classes & build output
+*.class
+out/
+
+# Temporary runtime files
+*.tmp
+website/data/*.tmp
+
+# Node dependencies (if ever installed)
+node_modules/
+
+# OS / Editor clutter
+.DS_Store
+Thumbs.db

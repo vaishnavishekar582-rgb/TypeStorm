@@ -1,0 +1,9 @@
+{
+  "name": "typestorm-typing-speed-racer",
+  "version": "1.0.0",
+  "description": "TypeStorm - Typing Speed Racer web application",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

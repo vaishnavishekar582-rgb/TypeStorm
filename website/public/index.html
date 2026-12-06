@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TypeStorm – Typing Speed Racer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    />
+    <script>
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem('typestorm_theme');
+                if (savedTheme === 'light' || savedTheme === 'dark') {
+                    document.documentElement.setAttribute('data-theme', savedTheme);
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+    <!-- Full-screen Confetti Celebration Layer -->
+    <canvas id="confetti-canvas" class="confetti-overlay hidden" aria-hidden="true"></canvas>
+
+    <!-- Animated Racing Background -->
+    <div class="bg-stage" aria-hidden="true">
+        <div class="bg-grid"></div>
+        <div class="bg-orb bg-orb-cyan"></div>
+        <div class="bg-orb bg-orb-purple"></div>
+        <div class="bg-orb bg-orb-orange"></div>
+        <div class="speed-streaks"></div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="navbar">
+        <div class="navbar-inner">
+            <button type="button" class="brand-link" data-nav="welcome" aria-label="TypeStorm Home">
+                <span class="brand-logo" aria-hidden="true">
+                    <svg viewBox="0 0 40 40" width="36" height="36" fill="none">
+                        <defs>
+                            <linearGradient id="logoGrad" x1="0" y1="0" x2="40" y2="40">
+                                <stop offset="0%" stop-color="#00F0FF" />
+                                <stop offset="55%" stop-color="#3B82F6" />
+                                <stop offset="100%" stop-color="#A855F7" />
+                            </linearGradient>
+                        </defs>
+                        <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#logoGrad)" opacity="0.18" stroke="url(#logoGrad)" stroke-width="2" />
+                        <path d="M23 7L12 22h8l-3 11 11-15h-8l3-11z" fill="url(#logoGrad)" />
+                    </svg>
+                </span>
+                <span class="brand-text">
+                    <span class="brand-title">TypeStorm</span>
+                    <span class="brand-sub">TYPING SPEED RACER</span>
+                </span>
+            </button>
+
+            <nav class="nav-links" aria-label="Main Navigation">
+                <button type="button" class="nav-link active" data-nav="welcome">Home</button>
+                <button type="button" class="nav-link" data-nav="setup">Race Setup</button>
+                <button type="button" class="nav-link" data-nav="profile">Profile</button>
+                <button type="button" class="nav-link" data-nav="leaderboard">Leaderboard</button>
+            </nav>
+
+            <div class="nav-controls">
+                <button type="button" id="sound-toggle-btn" class="icon-pill-btn" aria-label="Toggle Sound Effects" title="Toggle Sound Effects">
+                    <span id="sound-icon" class="ctrl-icon" aria-hidden="true"></span>
+                    <span id="sound-label" class="ctrl-text">Sound On</span>
+                </button>
+                <button type="button" id="theme-toggle-btn" class="icon-pill-btn" aria-label="Toggle Dark or Light Mode" title="Toggle Dark / Light Mode">
+                    <span id="theme-icon" class="ctrl-icon" aria-hidden="true"></span>
+                    <span id="theme-label" class="ctrl-text">Dark</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main View Router -->
+    <main class="app-main">
+        <!-- 1. WELCOME PAGE -->
+        <section id="view-welcome" class="page-view active" aria-labelledby="welcome-heading">
+            <div class="welcome-hero">
+                <div class="welcome-copy glass-card">
+                    <div class="slogan-pill">
+                        <span class="checkered-mini" aria-hidden="true"></span>
+                        <span>READY, SET, TYPE!</span>
+                    </div>
+
+                    <h1 id="welcome-heading" class="hero-title">
+                        <span class="gradient-text">TypeStorm</span>
+                        <span class="hero-subtitle">TYPING SPEED RACER</span>
+                    </h1>
+
+                    <p class="hero-description">
+                        Choose your vehicle, challenge the clock, improve your typing speed and race your way to the championship!
+                    </p>
+
+                    <div class="hero-actions">
+                        <button type="button" id="btn-start-racing" class="btn btn-primary btn-lg">
+                            <span>START RACING</span>
+                            <span class="btn-arrow" aria-hidden="true">→</span>
+                        </button>
+                        <button type="button" id="btn-see-leaderboard" class="btn btn-secondary btn-lg">
+                            <span>SEE LEADERBOARD</span>
+                        </button>
+                    </div>
+
+                    <div class="hero-highlights">
+                        <div class="highlight-chip">
+                            <span class="chip-dot dot-cyan"></span>
+                            <span>6 Racing Vehicles</span>
+                        </div>
+                        <div class="highlight-chip">
+                            <span class="chip-dot dot-orange"></span>
+                            <span>Typing Streaks &amp; Badges</span>
+                        </div>
+                        <div class="highlight-chip">
+                            <span class="chip-dot dot-purple"></span>
+                            <span>Live WPM Velocity</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="welcome-visual glass-card">
+                    <div class="visual-top-row">
+                        <div class="checkered-banner">
+                            <span class="checkered-flag-icon" aria-hidden="true"></span>
+                            <span>LIVE ARENA PREVIEW</span>
+                        </div>
+                        <div class="speedometer-widget" aria-hidden="true">
+                            <svg viewBox="0 0 120 74" width="120" height="74">
+                                <defs>
+                                    <linearGradient id="speedArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                        <stop offset="0%" stop-color="#00F0FF" />
+                                        <stop offset="50%" stop-color="#A855F7" />
+                                        <stop offset="100%" stop-color="#FF6B00" />
+                                    </linearGradient>
+                                </defs>
+                                <path d="M16 62 A44 44 0 0 1 104 62" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="8" stroke-linecap="round" />
+                                <path d="M16 62 A44 44 0 0 1 104 62" fill="none" stroke="url(#speedArcGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="138" stroke-dashoffset="30" />
+                                <g class="speedo-needle-group">
+                                    <line x1="60" y1="62" x2="94" y2="34" stroke="#FACC15" stroke-width="3" stroke-linecap="round" />
+                                    <circle cx="60" cy="62" r="5.5" fill="#FACC15" />
+                                </g>
+                                <text x="60" y="54" text-anchor="middle" class="speedo-text">TURBO</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="hero-canvas-wrap">
+                        <canvas id="hero-track-canvas" width="600" height="240" aria-label="Animated racing preview track"></canvas>
+                    </div>
+
+                    <div class="welcome-vehicle-strip" id="welcome-vehicle-strip">
+                        <!-- Populated dynamically with all 6 mini vehicle pills -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. PLAYER SETUP & VEHICLE SELECTION PAGE -->
+        <section id="view-setup" class="page-view" aria-labelledby="setup-heading">
+            <div class="section-header">
+                <div>
+                    <span class="section-kicker">PRE-RACE GARAGE</span>
+                    <h2 id="setup-heading" class="section-title">Setup Your Racing Machine</h2>
+                </div>
+                <button type="button" class="btn btn-ghost" data-nav="welcome">← Back to Home</button>
+            </div>
+
+            <div id="setup-error-banner" class="alert-banner error hidden" role="alert"></div>
+
+            <div class="setup-stack">
+                <!-- Step A: Player Name & Typing Streak Profile -->
+                <div class="glass-card setup-block">
+                    <div class="block-header">
+                        <span class="step-badge">01</span>
+                        <div>
+                            <h3 class="setup-name-title">ENTER YOUR RACER NAME</h3>
+                            <p>Type your racer name to load your streak profile, personal best, and achievements.</p>
+                        </div>
+                    </div>
+
+                    <div class="name-input-row">
+                        <div class="input-glow-wrap">
+                            <input
+                                type="text"
+                                id="player-name-input"
+                                class="racer-input"
+                                placeholder="Enter Your Racer Name"
+                                maxlength="28"
+                                autocomplete="nickname"
+                            />
+                        </div>
+                        <button type="button" id="btn-open-racer-profile" class="btn btn-secondary btn-sm hidden">
+                            View Full Profile →
+                        </button>
+                    </div>
+
+                    <!-- Typing Streak & Profile Status Card -->
+                    <div id="setup-streak-card" class="streak-profile-card">
+                        <div class="streak-card-top">
+                            <div class="streak-greeting-row">
+                                <span id="streak-flame-badge" class="flame-badge" aria-hidden="true">🔥</span>
+                                <div>
+                                    <div id="streak-greeting-title" class="streak-greeting-title">Welcome, New Racer!</div>
+                                    <div id="streak-rule-note" class="streak-rule-note">
+                                        Complete races with 90%+ accuracy to build your streak.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="streak-stats-row">
+                            <div class="streak-mini-stat">
+                                <span class="mini-stat-label">🔥 CURRENT STREAK</span>
+                                <span id="setup-current-streak" class="mini-stat-value mono">0</span>
+                            </div>
+                            <div class="streak-mini-stat">
+                                <span class="mini-stat-label">🏆 BEST STREAK</span>
+                                <span id="setup-best-streak" class="mini-stat-value mono">0</span>
+                            </div>
+                            <div class="streak-mini-stat">
+                                <span class="mini-stat-label">⚡ PERSONAL BEST</span>
+                                <span id="setup-personal-best" class="mini-stat-value mono">Not yet available</span>
+                            </div>
+                            <div id="setup-total-races-box" class="streak-mini-stat hidden">
+                                <span class="mini-stat-label">🏁 TOTAL RACES</span>
+                                <span id="setup-total-races" class="mini-stat-value mono">0</span>
+                            </div>
+                        </div>
+
+                        <div id="setup-achievements-preview" class="setup-badges-strip hidden"></div>
+                    </div>
+                </div>
+
+                <!-- Step B: Vehicle Selection -->
+                <div class="glass-card setup-block">
+                    <div class="block-header">
+                        <span class="step-badge">02</span>
+                        <div>
+                            <h3>Choose Your Racing Vehicle</h3>
+                            <p>Every vehicle unlocks its own animated world. All 6 machines are ready to race.</p>
+                        </div>
+                    </div>
+
+                    <div id="vehicle-grid" class="vehicle-grid">
+                        <!-- Rendered dynamically from data.js + vehicles.js -->
+                    </div>
+                </div>
+
+                <!-- Step C & D: Typing Content + Race Duration -->
+                <div class="setup-two-col">
+                    <div class="glass-card setup-block">
+                        <div class="block-header">
+                            <span class="step-badge">03</span>
+                            <div>
+                                <h3>Choose Typing Content</h3>
+                                <p>Selected mode: <strong id="selected-content-label" class="accent-cyan">None selected</strong></p>
+                            </div>
+                        </div>
+                        <div id="content-type-grid" class="option-cards-grid cols-3">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <div class="glass-card setup-block">
+                        <div class="block-header">
+                            <span class="step-badge">04</span>
+                            <div>
+                                <h3>Choose Race Duration</h3>
+                                <p>Timed practice only — beat the clock before time runs out.</p>
+                            </div>
+                        </div>
+                        <div id="duration-grid" class="option-cards-grid cols-2">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Start Race CTA -->
+                <div class="setup-footer">
+                    <button type="button" id="btn-start-the-race" class="btn btn-primary btn-xl">
+                        <span>START THE RACE</span>
+                        <span class="btn-arrow" aria-hidden="true">⚡</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. RACE COUNTDOWN SCREEN -->
+        <section id="view-countdown" class="page-view" aria-live="polite">
+            <div class="countdown-stage glass-card">
+                <div class="countdown-meta" id="countdown-meta"></div>
+
+                <div class="gantry-lights" id="gantry-lights" aria-hidden="true">
+                    <span class="gantry-bulb" data-light="3"></span>
+                    <span class="gantry-bulb" data-light="2"></span>
+                    <span class="gantry-bulb" data-light="1"></span>
+                    <span class="gantry-bulb go-bulb" data-light="go"></span>
+                </div>
+
+                <div class="countdown-ring">
+                    <span id="countdown-number" class="countdown-number">3</span>
+                </div>
+
+                <div class="countdown-track-preview">
+                    <canvas id="countdown-canvas" width="680" height="130" aria-label="Starting line vehicle preview"></canvas>
+                </div>
+
+                <div class="countdown-controls">
+                    <button type="button" id="countdown-mute-btn" class="btn btn-ghost btn-sm">Mute Sound</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. TYPING RACE DASHBOARD -->
+        <section id="view-race" class="page-view" aria-labelledby="race-status-heading">
+            <h2 id="race-status-heading" class="sr-only">Live Typing Race</h2>
+
+            <!-- 7 Racing Telemetry Cards -->
+            <div class="race-dashboard seven-cols">
+                <div class="dash-card glass-card">
+                    <span class="dash-label">RACER</span>
+                    <span id="dash-player-name" class="dash-value">—</span>
+                </div>
+                <div class="dash-card glass-card">
+                    <span class="dash-label">VEHICLE</span>
+                    <span id="dash-vehicle-name" class="dash-value">—</span>
+                </div>
+                <div class="dash-card glass-card">
+                    <span class="dash-label">CONTENT</span>
+                    <span id="dash-content-type" class="dash-value">—</span>
+                </div>
+                <div class="dash-card glass-card dash-timer" id="dash-timer-card">
+                    <span class="dash-label">TIME LEFT</span>
+                    <span id="dash-time-left" class="dash-value mono">60s</span>
+                </div>
+                <div class="dash-card glass-card dash-wpm">
+                    <span class="dash-label">LIVE WPM</span>
+                    <span id="dash-live-wpm" class="dash-value mono">0</span>
+                </div>
+                <div class="dash-card glass-card dash-accuracy">
+                    <span class="dash-label">ACCURACY</span>
+                    <span id="dash-live-accuracy" class="dash-value mono">100%</span>
+                </div>
+                <div class="dash-card glass-card dash-streak">
+                    <span class="dash-label">STREAK</span>
+                    <span id="dash-live-streak" class="dash-value mono">🔥 0</span>
+                </div>
+            </div>
+
+            <!-- Live Vehicle Racing Track -->
+            <div class="glass-card track-card">
+                <div class="track-header">
+                    <span id="track-env-badge" class="env-badge">NEON CITY TRACK</span>
+                    <div class="track-progress-meta">
+                        <span id="track-progress-pct" class="mono">0%</span>
+                        <span>TO FINISH LINE</span>
+                    </div>
+                </div>
+                <div class="race-canvas-wrap">
+                    <canvas id="race-track-canvas" width="1080" height="210" aria-label="Live vehicle racing track"></canvas>
+                </div>
+            </div>
+
+            <!-- Typing Content & Input -->
+            <div class="glass-card typing-arena-card">
+                <div class="arena-top">
+                    <span id="race-prompt-hint" class="arena-hint">Start typing below to ignite the countdown clock!</span>
+                    <span id="race-char-counter" class="arena-counter mono">0 / 0 chars</span>
+                </div>
+
+                <div id="race-passage-box" class="passage-display" aria-label="Passage to type"></div>
+
+                <div class="race-input-row">
+                    <textarea
+                        id="race-input"
+                        class="race-textarea"
+                        rows="3"
+                        placeholder="Click here and start typing..."
+                        spellcheck="false"
+                        autocapitalize="off"
+                        autocomplete="off"
+                        autocorrect="off"
+                    ></textarea>
+                </div>
+
+                <div class="arena-footer">
+                    <div class="arena-legend">
+                        <span class="legend-item"><span class="legend-swatch swatch-correct"></span>Correct</span>
+                        <span class="legend-item"><span class="legend-swatch swatch-wrong"></span>Error</span>
+                        <span class="legend-item"><span class="legend-swatch swatch-cursor"></span>Current</span>
+                    </div>
+                    <div class="arena-actions">
+                        <button type="button" id="btn-submit-race" class="btn btn-primary btn-lg">
+                            <span>SUBMIT RACE</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. RESULTS PAGE -->
+        <section id="view-results" class="page-view" aria-labelledby="results-heading">
+            <div class="results-container glass-card">
+                <div class="results-header">
+                    <span class="section-kicker">FINISH LINE CROSSED</span>
+                    <h2 id="results-heading" class="results-title">RACE COMPLETED!</h2>
+                    <div id="results-player-label" class="results-racer-tag">Racer: —</div>
+                    <p id="results-motivation" class="results-motivation">Amazing Speed!</p>
+                    <div id="results-pb-badge" class="pb-celebration hidden">⚡ New Personal Best!</div>
+                </div>
+
+                <div class="results-track-wrap">
+                    <canvas id="results-finish-canvas" width="760" height="170" aria-label="Finish line vehicle animation"></canvas>
+                    <div id="results-vehicle-banner" class="results-vehicle-chip"></div>
+                </div>
+
+                <!-- ONLY 3 Individual Score Metrics: WPM, Accuracy (%), Time Taken -->
+                <div class="results-metrics-grid">
+                    <div class="score-card card-wpm">
+                        <span class="score-label">WORDS PER MINUTE (WPM)</span>
+                        <span id="result-wpm" class="score-number mono">0</span>
+                    </div>
+                    <div class="score-card card-accuracy">
+                        <span class="score-label">ACCURACY (%)</span>
+                        <span id="result-accuracy" class="score-number mono">0%</span>
+                    </div>
+                    <div class="score-card card-time">
+                        <span class="score-label">TIME TAKEN</span>
+                        <span id="result-time" class="score-number mono">0s</span>
+                    </div>
+                </div>
+
+                <!-- Typing Streak Results -->
+                <div class="results-streak-card">
+                    <div class="results-streak-item">
+                        <span class="streak-item-label">🔥 CURRENT TYPING STREAK</span>
+                        <span id="results-current-streak" class="streak-item-val mono">0</span>
+                    </div>
+                    <div class="results-streak-item">
+                        <span class="streak-item-label">🏆 BEST TYPING STREAK</span>
+                        <span id="results-best-streak" class="streak-item-val mono">0</span>
+                    </div>
+                    <div class="results-streak-status">
+                        <span id="results-streak-note" class="streak-status-pill">Qualifying Streak</span>
+                    </div>
+                </div>
+
+                <!-- Newly Unlocked Achievements (if any) -->
+                <div id="results-achievements-box" class="results-unlocks hidden">
+                    <div class="unlocks-header">🎖️ ACHIEVEMENT UNLOCKED!</div>
+                    <div id="results-unlocks-list" class="unlocks-list"></div>
+                </div>
+
+                <div id="results-save-status" class="save-status-banner" role="status"></div>
+
+                <div class="results-actions">
+                    <button type="button" id="btn-results-leaderboard" class="btn btn-primary btn-lg">SEE LEADERBOARD</button>
+                    <button type="button" id="btn-results-race-again" class="btn btn-secondary btn-lg">RACE AGAIN</button>
+                    <button type="button" id="btn-results-home" class="btn btn-ghost btn-lg">BACK TO HOME</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. PLAYER PROFILE & ACHIEVEMENTS PAGE -->
+        <section id="view-profile" class="page-view" aria-labelledby="profile-heading">
+            <div class="section-header">
+                <div>
+                    <span class="section-kicker">RACER TELEMETRY &amp; BADGES</span>
+                    <h2 id="profile-heading" class="section-title">Player Profile</h2>
+                </div>
+                <div class="lb-header-actions">
+                    <button type="button" id="btn-profile-race" class="btn btn-primary">START RACING</button>
+                    <button type="button" class="btn btn-ghost" data-nav="welcome">BACK TO HOME</button>
+                </div>
+            </div>
+
+            <!-- Racer Lookup & Quick Switcher -->
+            <div class="glass-card profile-search-card">
+                <div class="profile-lookup-row">
+                    <div class="input-glow-wrap">
+                        <input
+                            type="text"
+                            id="profile-search-input"
+                            class="racer-input"
+                            placeholder="Search racer name to inspect profile..."
+                            maxlength="28"
+                        />
+                    </div>
+                    <button type="button" id="btn-profile-lookup" class="btn btn-secondary">Load Profile</button>
+                </div>
+                <div id="profile-racer-pills" class="racer-pills-row"></div>
+            </div>
+
+            <!-- Profile Loading / Empty States -->
+            <div id="profile-empty-state" class="glass-card lb-empty-state hidden">
+                <div class="empty-trophy" aria-hidden="true">🏎️</div>
+                <h3 id="profile-empty-title">No Profile Loaded</h3>
+                <p id="profile-empty-desc">Enter a racer name above or complete your first timed typing race to build your racer profile, streaks, and achievements.</p>
+                <button type="button" id="btn-profile-empty-race" class="btn btn-primary btn-lg">START RACING</button>
+            </div>
+
+            <!-- Profile Content -->
+            <div id="profile-content" class="profile-content hidden">
+                <div class="glass-card profile-hero-banner">
+                    <div>
+                        <span class="section-kicker">ACTIVE PROFILE</span>
+                        <h3 id="profile-player-name" class="profile-hero-name">—</h3>
+                    </div>
+                    <div id="profile-flame-summary" class="profile-flame-chip">🔥 0 Race Streak</div>
+                </div>
+
+                <!-- 6 Profile Stat Cards -->
+                <div class="profile-stats-grid">
+                    <div class="stat-tile glass-card">
+                        <span class="stat-tile-label">🔥 CURRENT STREAK</span>
+                        <span id="prof-current-streak" class="stat-tile-val mono">0</span>
+                    </div>
+                    <div class="stat-tile glass-card">
+                        <span class="stat-tile-label">🏆 BEST STREAK</span>
+                        <span id="prof-best-streak" class="stat-tile-val mono">0</span>
+                    </div>
+                    <div class="stat-tile glass-card">
+                        <span class="stat-tile-label">⚡ PERSONAL BEST WPM</span>
+                        <span id="prof-pb-wpm" class="stat-tile-val mono">0</span>
+                    </div>
+                    <div class="stat-tile glass-card">
+                        <span class="stat-tile-label">🎯 AVG ACCURACY</span>
+                        <span id="prof-avg-accuracy" class="stat-tile-val mono">0%</span>
+                    </div>
+                    <div class="stat-tile glass-card">
+                        <span class="stat-tile-label">🏁 COMPLETED RACES</span>
+                        <span id="prof-total-races" class="stat-tile-val mono">0</span>
+                    </div>
+                    <div class="stat-tile glass-card">
+                        <span class="stat-tile-label">🎖️ ACHIEVEMENTS</span>
+                        <span id="prof-total-achievements" class="stat-tile-val mono">0 / 6</span>
+                    </div>
+                </div>
+
+                <!-- Progress Chart -->
+                <div class="glass-card profile-chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <h3>Performance Progress Over Time</h3>
+                            <p>Live WPM and Accuracy (%) trend across your completed races</p>
+                        </div>
+                        <div class="chart-legend">
+                            <span class="legend-item"><span class="legend-swatch swatch-wpm"></span>WPM</span>
+                            <span class="legend-item"><span class="legend-swatch swatch-acc"></span>Accuracy %</span>
+                        </div>
+                    </div>
+                    <div class="chart-canvas-wrap">
+                        <canvas id="profile-progress-canvas" width="960" height="250" aria-label="Player progress chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Achievement Badges -->
+                <div class="glass-card profile-badges-card">
+                    <div class="chart-header">
+                        <div>
+                            <h3>Achievement Badges</h3>
+                            <p>Unlock championship badges through speed, accuracy, and consistency streaks</p>
+                        </div>
+                    </div>
+                    <div id="profile-achievements-grid" class="achievements-grid"></div>
+                </div>
+
+                <!-- Previous Race History -->
+                <div class="glass-card leaderboard-table-card">
+                    <div class="chart-header">
+                        <div>
+                            <h3>Previous Race History</h3>
+                            <p>Every completed race saved persistently to your racer profile</p>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="championship-table" aria-label="Previous Race History">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Vehicle</th>
+                                    <th>Content</th>
+                                    <th>WPM</th>
+                                    <th>Accuracy</th>
+                                    <th>Time Taken</th>
+                                    <th>Streak</th>
+                                </tr>
+                            </thead>
+                            <tbody id="profile-history-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. LEADERBOARD PAGE -->
+        <section id="view-leaderboard" class="page-view" aria-labelledby="leaderboard-heading">
+            <div class="leaderboard-header-card glass-card">
+                <div class="lb-title-wrap">
+                    <span class="section-kicker">HALL OF SPEED</span>
+                    <h2 id="leaderboard-heading" class="lb-title">TYPESTORM CHAMPIONSHIP</h2>
+                    <p class="lb-subtitle">THE FASTEST RACERS. THE BEST PERFORMANCES.</p>
+                </div>
+                <div class="lb-header-actions">
+                    <button type="button" id="btn-lb-race-again" class="btn btn-primary">RACE AGAIN</button>
+                    <button type="button" id="btn-lb-home" class="btn btn-ghost">BACK TO HOME</button>
+                </div>
+            </div>
+
+            <div class="glass-card leaderboard-table-card">
+                <div id="leaderboard-loading" class="lb-state-box hidden">
+                    <div class="spinner" aria-hidden="true"></div>
+                    <p>Loading championship standings...</p>
+                </div>
+
+                <div id="leaderboard-error" class="alert-banner error hidden" role="alert"></div>
+
+                <div id="leaderboard-empty" class="lb-empty-state hidden">
+                    <div class="empty-trophy" aria-hidden="true">🏆</div>
+                    <h3>No Champions Yet</h3>
+                    <p>Be the first racer on the grid! Complete a timed typing race to claim the #1 championship spot.</p>
+                    <button type="button" id="btn-empty-start" class="btn btn-primary btn-lg">START RACING</button>
+                </div>
+
+                <div id="leaderboard-table-wrap" class="table-responsive">
+                    <table class="championship-table" aria-label="TypeStorm Championship Leaderboard">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Player Name</th>
+                                <th>Vehicle</th>
+                                <th>WPM</th>
+                                <th>Accuracy</th>
+                                <th>Time Taken</th>
+                                <th>Streak</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/js/data.js"></script>
+    <script src="/js/vehicles.js"></script>
+    <script src="/js/audio.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
