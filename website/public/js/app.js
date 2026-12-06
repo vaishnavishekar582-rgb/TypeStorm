@@ -1786,7 +1786,7 @@
     }
 
     function handleExportCsv() {
-        window.location.href = '/api/leaderboard/csv';
+        Api.exportLeaderboardCsv();
     }
 
     /* =========================================================
