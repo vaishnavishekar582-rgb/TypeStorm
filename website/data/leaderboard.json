@@ -1,54 +1,15 @@
 [
   {
-    "id": "ca763bf9-c4bd-4e4e-a9c1-be217345427c",
-    "raceId": "cf1e7813-1f6c-4c33-b290-dfc588b04333",
-    "playerName": "vaish",
-    "vehicleId": "aircraft",
-    "contentType": "sentence",
-    "duration": 30,
-    "wpm": 38,
-    "accuracy": 98,
-    "timeTaken": 30,
-    "createdAt": "2026-12-06T09:22:51.785Z",
-    "streak": 1
-  },
-  {
-    "id": "26facbbf-5483-4713-be63-04b8215cbe6f",
-    "raceId": "b548b3e9-c3a6-44a5-a021-633153f9e974",
-    "playerName": "xyz",
-    "vehicleId": "motorcycle",
-    "contentType": "sentence",
-    "duration": 30,
-    "wpm": 35,
-    "accuracy": 90.9,
-    "timeTaken": 30,
-    "streak": 2,
-    "createdAt": "2026-12-06T11:22:32.016Z"
-  },
-  {
-    "id": "23c6beb7-870c-42e0-802c-9632f236eecd",
-    "raceId": "7da27e29-81a2-4f9d-a3af-2590d90a16fc",
-    "playerName": "xyz",
-    "vehicleId": "motorcycle",
-    "contentType": "sentence",
-    "duration": 30,
-    "wpm": 32,
-    "accuracy": 96.7,
-    "timeTaken": 30,
-    "streak": 1,
-    "createdAt": "2026-12-06T11:19:52.126Z"
-  },
-  {
-    "id": "76762475-923a-4dc5-b78d-e93b1e189342",
-    "raceId": "0e918747-221e-49ba-87c7-db0f9bc3bf32",
-    "playerName": "xyz",
+    "id": "0b772030-f8c3-4b6d-a5ff-c56b7af7f922",
+    "raceId": "d15996e3-3c46-49bb-a3e6-e03f6f491c42",
+    "playerName": "vaishu",
     "vehicleId": "supercar",
     "contentType": "sentence",
     "duration": 30,
-    "wpm": 9,
-    "accuracy": 37.1,
+    "wpm": 36,
+    "accuracy": 92.9,
     "timeTaken": 30,
-    "streak": 0,
-    "createdAt": "2026-12-06T11:27:36.250Z"
+    "streak": 1,
+    "createdAt": "2026-12-06T12:22:28.370Z"
   }
 ]

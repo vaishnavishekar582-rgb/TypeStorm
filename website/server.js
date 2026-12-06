@@ -324,6 +324,7 @@ async function handleApi(req, res, urlObj) {
     if (req.method === 'GET' && urlObj.pathname === '/api/profiles') {
         const profiles = readProfiles();
         const list = Object.values(profiles)
+            .filter((p) => (Number(p.totalRaces) || 0) > 0)
             .map((p) => ({
                 playerName: p.playerName,
                 currentStreak: Number(p.currentStreak) || 0,
@@ -342,6 +343,51 @@ async function handleApi(req, res, urlObj) {
         const found = key ? profiles[key] : null;
         return sendJson(res, 200, {
             personalBest: found && found.totalRaces > 0 ? { wpm: found.personalBestWpm } : null
+        });
+    }
+
+    if (req.method === 'POST' && urlObj.pathname === '/api/login') {
+        let body;
+        try {
+            const raw = await readRequestBody(req);
+            body = JSON.parse(raw || '{}');
+        } catch (err) {
+            return sendJson(res, 400, { error: 'Invalid JSON request body.' });
+        }
+
+        const playerName = sanitizePlayerName(body.playerName);
+        const key = normalizeKey(playerName);
+        if (!playerName) {
+            return sendJson(res, 400, { error: 'Player name is required to log in.' });
+        }
+
+        const profiles = readProfiles();
+        const isNewUser = !profiles[key];
+
+        if (isNewUser) {
+            profiles[key] = {
+                playerName,
+                currentStreak: 0,
+                bestStreak: 0,
+                personalBestWpm: 0,
+                totalAccuracySum: 0,
+                totalRaces: 0,
+                achievements: [],
+                history: []
+            };
+            writeJsonAtomic(LEADERBOARD_FILE, []);
+            writeJsonAtomic(PROFILES_FILE, profiles);
+            return sendJson(res, 200, {
+                isNewUser: true,
+                leaderboardCleared: true,
+                profile: formatProfileResponse(profiles[key])
+            });
+        }
+
+        return sendJson(res, 200, {
+            isNewUser: false,
+            leaderboardCleared: false,
+            profile: formatProfileResponse(profiles[key])
         });
     }
 

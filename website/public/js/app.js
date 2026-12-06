@@ -26,6 +26,7 @@
             contentType: null,
             duration: null
         },
+        loggedInKey: '',
         activeProfile: null,
         race: {
             raceId: '',
@@ -78,6 +79,8 @@
         // Setup & Streak Card
         setupErrorBanner: document.getElementById('setup-error-banner'),
         playerNameInput: document.getElementById('player-name-input'),
+        btnRacerLogin: document.getElementById('btn-racer-login'),
+        setupLoginStatus: document.getElementById('setup-login-status'),
         btnOpenRacerProfile: document.getElementById('btn-open-racer-profile'),
         setupStreakCard: document.getElementById('setup-streak-card'),
         streakGreetingTitle: document.getElementById('streak-greeting-title'),
@@ -436,7 +439,7 @@
             if (dom.playerNameInput.value.trim().toLowerCase() !== trimmed.toLowerCase()) {
                 return;
             }
-            if (!data.exists || !data.profile) {
+            if (!data.exists || !data.profile || data.profile.totalRaces === 0) {
                 renderNewRacerCard();
                 return;
             }
@@ -481,7 +484,49 @@
         dom.setupErrorBanner.classList.add('hidden');
     }
 
-    function validateAndStartRace() {
+    function showLoginStatus(msg) {
+        dom.setupLoginStatus.textContent = msg;
+        dom.setupLoginStatus.classList.remove('hidden');
+    }
+
+    function clearLoginStatus() {
+        dom.setupLoginStatus.textContent = '';
+        dom.setupLoginStatus.classList.add('hidden');
+    }
+
+    async function performRacerLogin(rawName) {
+        const clean = String(rawName || '').trim().replace(/\s+/g, ' ');
+        if (!clean) {
+            showSetupError('Please enter your racer name to log in.');
+            dom.playerNameInput.focus();
+            return null;
+        }
+        clearSetupError();
+        state.setup.playerName = clean;
+        dom.playerNameInput.value = clean;
+        savePreferences();
+
+        try {
+            const res = await Api.loginRacer(clean);
+            state.loggedInKey = clean.toLowerCase();
+
+            if (res.leaderboardCleared) {
+                showLoginStatus(`New racer "${clean}" logged in — Championship Leaderboard has been cleared!`);
+            } else if (res.isNewUser) {
+                showLoginStatus(`Logged in as new racer "${clean}".`);
+            } else {
+                showLoginStatus(`Welcome back, ${res.profile.playerName}! Existing streak and leaderboard loaded.`);
+            }
+
+            await lookupAndRenderSetupProfile(clean);
+            return res;
+        } catch (err) {
+            showSetupError(err.message || 'Unable to log in racer.');
+            return null;
+        }
+    }
+
+    async function validateAndStartRace() {
         const name = dom.playerNameInput.value.trim().replace(/\s+/g, ' ');
         state.setup.playerName = name;
         savePreferences();
@@ -502,6 +547,11 @@
         if (![30, 60, 90, 120].includes(state.setup.duration)) {
             showSetupError('Please choose a race duration (30s, 60s, 90s, or 120s).');
             return;
+        }
+
+        if (state.loggedInKey !== name.toLowerCase()) {
+            const loginRes = await performRacerLogin(name);
+            if (!loginRes) return;
         }
 
         clearSetupError();
@@ -1237,6 +1287,9 @@
         // Setup
         dom.playerNameInput.addEventListener('input', () => {
             state.setup.playerName = dom.playerNameInput.value;
+            if (state.setup.playerName.trim().toLowerCase() !== state.loggedInKey) {
+                clearLoginStatus();
+            }
             clearSetupError();
             savePreferences();
             scheduleSetupProfileLookup(state.setup.playerName);
@@ -1244,8 +1297,11 @@
         dom.playerNameInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                validateAndStartRace();
+                performRacerLogin(dom.playerNameInput.value);
             }
+        });
+        dom.btnRacerLogin.addEventListener('click', () => {
+            performRacerLogin(dom.playerNameInput.value);
         });
         dom.btnOpenRacerProfile.addEventListener('click', () => {
             navigateTo('profile', { playerName: dom.playerNameInput.value.trim() });

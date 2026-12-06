@@ -77,5 +77,34 @@
         "createdAt": "2026-12-06T11:19:52.126Z"
       }
     ]
+  },
+  "vaishu": {
+    "playerName": "vaishu",
+    "currentStreak": 1,
+    "bestStreak": 1,
+    "personalBestWpm": 36,
+    "totalAccuracySum": 92.9,
+    "totalRaces": 1,
+    "achievements": [
+      {
+        "id": "racing_champion",
+        "unlockedAt": "2026-12-06T12:22:28.370Z"
+      }
+    ],
+    "history": [
+      {
+        "id": "0b772030-f8c3-4b6d-a5ff-c56b7af7f922",
+        "raceId": "d15996e3-3c46-49bb-a3e6-e03f6f491c42",
+        "vehicleId": "supercar",
+        "contentType": "sentence",
+        "duration": 30,
+        "wpm": 36,
+        "accuracy": 92.9,
+        "timeTaken": 30,
+        "streakAfter": 1,
+        "qualifying": true,
+        "createdAt": "2026-12-06T12:22:28.370Z"
+      }
+    ]
   }
 }

@@ -32,6 +32,19 @@
         return res.json();
     }
 
+    async function loginRacer(playerName) {
+        const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerName })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.error || 'Failed to log in racer.');
+        }
+        return data;
+    }
+
     async function submitRaceResult(payload) {
         const res = await fetch('/api/races', {
             method: 'POST',
@@ -49,6 +62,7 @@
         fetchLeaderboard,
         fetchProfile,
         fetchAllProfiles,
+        loginRacer,
         submitRaceResult
     };
 })(window);

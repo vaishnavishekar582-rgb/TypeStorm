@@ -768,6 +768,18 @@ body {
     background: rgba(239, 68, 68, 0.12);
 }
 
+.alert-banner.info {
+    background: rgba(0, 240, 255, 0.12);
+    border: 1px solid rgba(0, 240, 255, 0.45);
+    color: var(--neon-cyan);
+}
+
+[data-theme="light"] .alert-banner.info {
+    color: var(--electric-blue);
+    background: rgba(37, 99, 235, 0.10);
+    border-color: rgba(37, 99, 235, 0.35);
+}
+
 .setup-stack {
     display: flex;
     flex-direction: column;
